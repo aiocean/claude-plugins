@@ -221,15 +221,6 @@
       }
     },
     {
-      "name": "aio-longrun",
-      "source": "./plugins/aio-longrun",
-      "description": "Carry one large task to a verified result over days and many sessions: a human-approved contract of checkable criteria, one bounded multi-agent step per wake-up, a separate skeptical judge for every verdict, and a record folder in the repo that any waker (launchd, cron, Paseo, Temporal) drives.",
-      "version": "1.0.1",
-      "author": {
-        "name": "aiocean"
-      }
-    },
-    {
       "name": "aio-catch-me-up",
       "source": "./plugins/aio-catch-me-up",
       "description": "Turn Claude into a wise teacher that makes sure YOU deeply understand the work an AI agent just did — the problem, the solution, the design decisions, the edge cases, and why it matters. Incremental and mastery-gated: it has you restate your understanding first, fills the gaps at the depth you ask for (eli5 / eli14 / like-an-intern), shows you the real code, quizzes you, and does not conclude until you have demonstrated that you get it.",
