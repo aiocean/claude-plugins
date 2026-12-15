@@ -10,7 +10,7 @@ Most AI agents lose track of what they were doing between sessions. They restart
 
 The board is plain Markdown. You can read and edit it without Claude. Git tracks its history. No external tools, no database, no sync service.
 
-> **v3.0.0 is a breaking change.** Tasks no longer live inline in `board.md`; each task is its own file. v2 boards will not work with the new tooling — back up `.kanban/` and re-init.
+> **v4.0.0 changes the protocol.** A sixth lane, **Verify**, sits between Doing and Done; acceptance criteria must be Gherkin scenarios before a card leaves Backlog; a lint report runs on every load. v3 boards keep loading — the TUI adds the empty `## Verify` section on its first write — but the lint flags v3-style criteria on Todo/Doing/Verify/Blocked cards until they are rewritten. Fix the cards you touch and archive old Done work with `kanban-archive.sh`.
 
 ## Install
 
@@ -20,7 +20,7 @@ The board is plain Markdown. You can read and edit it without Claude. Git tracks
 
 ## How it works
 
-The board (`.kanban/board.md`) has five columns — Backlog, Todo, Doing, Done, Blocked — and is a pure **index**: one line per task pointing at the task's own file.
+The board (`.kanban/board.md`) has six lanes — Backlog, Todo, Doing, Verify, Done, Blocked — and is a pure **index**: one line per task pointing at the task's own file. **Verify** holds work that is finished and waits only for a check a specific environment or person must make (staging, production, a device, a human review), so it never hides among real blockers.
 
 ```markdown
 # Kanban Board
@@ -43,15 +43,34 @@ Each task file (`.kanban/tasks/T-NNN-slug.md`) holds the full body — descripti
 - **effort**: S
 
 ## Criteria
-- [ ] /api/* rate-limited at 100/min
-- [ ] 429 response includes retry-after header
-- [ ] Tests cover limit + bypass
+- [ ] Scenario: A client over the limit is throttled
+  - Given a client that made 100 requests to /api/items in the last minute
+  - When it makes one more request
+  - Then the response is 429 with a Retry-After header
+- [x] Scenario: Admins bypass the limit
+  - Given an admin token that made 500 requests in the last minute
+  - When it calls /api/items
+  - Then the response is 200
+  - Proof: `bun test rate-limit` → 6 pass (2026-12-15, a1b2c3d)
+
+## Next
+Wire the limiter into /api/export.
 
 ## Notes
 …
 ```
 
 IDs are monotonic and never reused. The board enforces a WIP limit of two tasks in Doing at any time. The board stays short and scannable; each task grows freely in its own file.
+
+## Gherkin criteria with proof
+
+A card leaves Backlog only when every criterion is a `Scenario:` with nested `Given` / `When` / `Then` lines: one observable behavior each, concrete data, a Then an outsider can check. Ticking a criterion adds a `Proof:` line with the evidence. "Then it works" is not a criterion, and a ticked box without proof is a claim, not a result.
+
+## Lint and archive
+
+`kanban-lint.sh` runs inside the status block every time the skill loads (and on demand, exit 1 on errors). It catches what agents drift on in practice: malformed board lines, board lines without files and files without lines, the WIP limit, Done without `completed` or with open criteria, non-Gherkin criteria, Blocked without a typed `blocked-by` (`T-NNN …`, `human: …`, `external: …`), blockers that are already Done or never started, ticked criteria without proof, Doing without a `## Next` step, and cards in flight untouched for `KANBAN_STALE_DAYS` (default 7, read from git history). Every rule prints a one-line fix.
+
+`kanban-archive.sh` moves Done cards from earlier months — and their task files — into `.kanban/archive/YYYY-MM/` (`--all`, `--dry-run`).
 
 ## Session protocol
 

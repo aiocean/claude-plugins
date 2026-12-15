@@ -1,16 +1,17 @@
 #!/bin/bash
-# Inject kanban protocol block into project CLAUDE.md (v3: index + per-task files)
-# Also copies status script to .kanban/ for CLAUDE.md dynamic execution
+# Inject kanban protocol block into project CLAUDE.md (v4: index + per-task files, Gherkin criteria, lint)
+# Also copies the status and lint scripts to .kanban/ for CLAUDE.md dynamic execution
 # Usage: kanban-inject.sh [path-to-claude-md]
 
 CLAUDE_MD="${1:-CLAUDE.md}"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 START_MARKER="<!-- kanban:start -->"
 
-# Copy status script into project's .kanban/ so CLAUDE.md can reference it
+# Copy status + lint scripts into project's .kanban/ so CLAUDE.md can reference them
 mkdir -p .kanban
 cp "$SCRIPT_DIR/kanban-status.sh" .kanban/status.sh
-chmod +x .kanban/status.sh
+cp "$SCRIPT_DIR/kanban-lint.sh" .kanban/lint.sh
+chmod +x .kanban/status.sh .kanban/lint.sh
 
 INJECT_BLOCK='<!-- kanban:start -->
 ## Task Board
@@ -19,10 +20,11 @@ INJECT_BLOCK='<!-- kanban:start -->
 
 Board: `.kanban/board.md` (index) | Tasks: `.kanban/tasks/T-NNN-slug.md` | Archive: `.kanban/archive/`
 
-**Session start:** Read `.kanban/board.md`. For Doing tasks, open their task files.
-**Session end:** Update `.kanban/board.md` — move completed task lines to Done, note blockers, update timestamp.
+**Lanes:** Backlog → Todo → Doing → Verify → Done, plus Blocked. Verify = finished, waiting on a check only a specific environment or person can make.
+**Session start:** Read the status above (counts, cards in flight, lint). Open Doing task files and follow their `## Next`.
+**Session end:** Update your cards (`## Next`, ticks with proof, lane), the board timestamp, then run `bash .kanban/lint.sh` until your cards show no errors.
 
-**Board line format** (one per task):
+**Board line format** (one per task, nothing after effort):
 ```
 - [T-NNN](tasks/T-NNN-slug.md) Title — priority/effort
 ```
@@ -35,10 +37,17 @@ Board: `.kanban/board.md` (index) | Tasks: `.kanban/tasks/T-NNN-slug.md` | Archi
 - **effort**: XS|S|M|L
 
 ## Criteria
-- [ ] Acceptance criterion
+- [ ] Scenario: <one observable behavior>
+  - Given <concrete starting state>
+  - When <action>
+  - Then <outcome an outsider can check>
+  - Proof: <evidence + date/commit, added when ticked>
+
+## Next
+<the next concrete step>
 ```
 
-**Rules:** WIP limit = 2 in Doing. Pick highest-priority from Todo. Never skip criteria checkboxes. Slug is kebab-case from title, ≤40 chars.
+**Rules:** Criteria are Gherkin scenarios before a card leaves Backlog. WIP limit = 2 in Doing. Tick only with a Proof. Blocked needs `- **blocked-by**: T-NNN … | human: … | external: …`; Verify needs `- **verify**: where/how`; Done needs `- **completed**: YYYY-MM-DD`. Reference `T-NNN` in commits. Slug is kebab-case from title, ≤40 chars.
 <!-- kanban:end -->'
 
 if [ ! -f "$CLAUDE_MD" ]; then

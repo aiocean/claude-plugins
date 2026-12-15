@@ -18,7 +18,7 @@ Watches `.kanban/board.md` for changes. For each task in column `<status>` whose
 
 > **Dependency: `fswatch` is required.** Install it before starting: `brew install fswatch`. The monitor script exits with code 3 if `fswatch` is not found — the skill will detect this and tell you.
 
-This skill REQUIRES the v3 kanban storage layout (index board + per-task files). See the `aio-kanban` skill.
+This skill REQUIRES the v3+ kanban storage layout (index board + per-task files). See the `aio-kanban` skill.
 
 ---
 
@@ -119,7 +119,7 @@ This specific task contributes to that mission. Stay focused on it — do not ex
 ## TASK SPEC
 {Paste the full contents of .kanban/tasks/T-NNN-slug.md here.}
 
-## KANBAN PROTOCOL (v3 — index + per-task files)
+## KANBAN PROTOCOL (v4 — index + per-task files, Gherkin criteria)
 
 - Board (index only): `.kanban/board.md`
 - Task file:          `.kanban/tasks/T-NNN-slug.md`
@@ -131,14 +131,20 @@ This specific task contributes to that mission. Stay focused on it — do not ex
    Update the `<!-- Updated: YYYY-MM-DD -->` timestamp.
 2. **Execute**: Do the work. Make code changes, run tests, verify behavior. Follow the
    project's `CLAUDE.md` conventions (Claude Code auto-loads it for you).
-3. **Track**: As each acceptance criterion in the task file passes, tick its checkbox.
-4. **Finish — success path**: When ALL criteria are checked AND verified:
+3. **Track**: Criteria are Gherkin scenarios (`- [ ] Scenario:` + nested Given/When/Then).
+   As each one passes, tick it and add a nested `- Proof:` line with the evidence
+   (command + result, log line, artifact) and the date. Keep the task's `## Next` current.
+4. **Finish — success path**: When ALL criteria are ticked with proof:
    - Move T-{NNN}'s board line from `## Doing` to `## Done`.
    - Append to the task file: `- **completed**: {today's date YYYY-MM-DD}`.
    - Update the board's `<!-- Updated: -->` timestamp.
-5. **Finish — blocked path**: If you cannot complete the task:
+5. **Finish — verify path**: If the work is done but the last proof needs an environment
+   or person you cannot reach (staging, production, a device, a human review):
+   - Move T-{NNN}'s board line from `## Doing` to `## Verify`.
+   - Append to the task file: `- **verify**: <where and how it gets checked>`.
+6. **Finish — blocked path**: If the work itself cannot proceed:
    - Move T-{NNN}'s board line from `## Doing` to `## Blocked`.
-   - Append to the task file: `- **blocked-by**: <one-line reason>`.
+   - Append to the task file: `- **blocked-by**: <T-NNN why | human: who/what | external: what>`.
    - Do NOT mark Done. Update the board timestamp.
 
 ### Constraints
@@ -147,6 +153,8 @@ This specific task contributes to that mission. Stay focused on it — do not ex
 - Edit `.kanban/board.md` atomically (read full file, write full file). Concurrent writers
   may exist (e.g. a triage session). Re-read before writing if too much time has passed.
 - Do not invent new columns, IDs, or task files. Use only the existing IDs.
+- Before your final message run `bash .kanban/lint.sh` (or the plugin's `kanban-lint.sh`)
+  and fix any error it reports on T-{NNN}.
 
 Report a one-line summary in your final message: success vs. blocked, plus what changed.
 ````

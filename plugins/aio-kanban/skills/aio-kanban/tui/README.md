@@ -4,7 +4,7 @@ A small Go + Bubbletea v2 TUI that reads the same `.kanban/board.md` + per-task
 files the `aio-kanban` skill writes, and lets a human glance at and steer the
 board beside their coding agent — all with vim keys or the mouse.
 
-**Two panes:** the left lists every task grouped by status (Backlog → Blocked);
+**Two panes:** the left lists every task grouped by lane (Backlog → Todo → Doing → Verify → Done → Blocked);
 the right renders the selected task's markdown body live with glamour. Move the
 selection and the preview follows.
 
