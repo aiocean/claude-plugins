@@ -53,7 +53,7 @@ Grouped plugins bundling multiple related skills into a single install.
 | Plugin | Version | Description |
 |--------|---------|-------------|
 | **aio-golang-mastery** | 1.2.3 | Go development with 7-step lint chain. Google/Uber style guides.<br>`npx skills add aiocean/claude-plugins -s aio-golang-mastery` |
-| **aio-rust** | 1.1.0 | Three Rust skills for panic-free code with strict Clippy checks, fast builds with bounded disk use, and verified API migrations with differential tests, shadow replay and staged cutover.<br>`npx skills add aiocean/claude-plugins -s aio-rust` |
+| **[aio-rust](plugins/aio-rust/README.md)** | 1.2.0 | Four Rust skills for strict Clippy checks, Cargo configuration, build audits with reproducible benchmarks and reports, and verified API migrations.<br>`npx skills add aiocean/claude-plugins -s aio-rust` |
 | **aio-xstate** | 1.0.11 | XState v5 strict ruleset for TypeScript state machines.<br>`npx skills add aiocean/claude-plugins -s aio-xstate` |
 | **aio-tui** | 1.1.1 | Go TUI guide on the charmbracelet v2 stack (bubbletea/v2 + lipgloss/v2): Elm architecture, restrained styling, async rendering, layout geometry, mouse hit-testing.<br>`npx skills add aiocean/claude-plugins -s aio-tui` |
 | **aio-bun-fullstack-setup** | 1.1.6 | Scaffold Bun fullstack apps with smart detection.<br>`npx skills add aiocean/claude-plugins -s aio-bun-fullstack-setup` |

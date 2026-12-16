@@ -1,0 +1,4 @@
+interface:
+  display_name: "Rust Build Audit"
+  short_description: "Diagnose Cargo rebuilds and benchmark Rust build changes"
+  default_prompt: "Use $aio-rust-build-audit to scan this Rust project, explain build costs from evidence, and rank the next experiments."

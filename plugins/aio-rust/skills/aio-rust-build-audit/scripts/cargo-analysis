@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Run at the workspace root. Only the child process uses the installed nightly.
+set -euo pipefail
+case "${1:-}" in
+    build|check|test) ;;
+    report) case "${2:-}" in sessions|timings|rebuilds) ;; *) echo 'Expected sessions, timings or rebuilds' >&2; exit 2;; esac ;;
+    *) echo 'Usage: cargo-analysis build|check|test ... OR report sessions|timings|rebuilds ...' >&2; exit 2 ;;
+esac
+for arg in "$@"; do
+    case "$arg" in
+        --target-dir*|--config*|--build-dir*) echo 'Keep the analysis output isolated.' >&2; exit 2 ;;
+    esac
+done
+export RUSTUP_TOOLCHAIN="${AUDIT_NIGHTLY:-nightly}"
+rustup which --toolchain "$RUSTUP_TOOLCHAIN" cargo >/dev/null
+if [[ -n ${AUDIT_CARGO:-} ]]; then
+    run=("$AUDIT_CARGO")
+else
+    run=(rustup run "$RUSTUP_TOOLCHAIN" cargo)
+fi
+if ! "${run[@]}" -V | grep nightly >/dev/null || ! "${run[@]}" -Zhelp | grep build-analysis >/dev/null; then
+    echo 'A compatible installed nightly is required. Use stable --timings instead.' >&2
+    exit 1
+fi
+exec "${run[@]}" -Zbuild-analysis --config build.analysis.enabled=true \
+    --config 'build.target-dir="target/audit-nightly"' --frozen "$@"

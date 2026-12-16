@@ -1,11 +1,12 @@
 # Kanban Board
-<!-- Updated: 2026-11-21 -->
+<!-- Updated: 2026-12-16 -->
 
 ## Doing
 
 ## Todo
 
 ## Done
+- [T-007](tasks/T-007-publish-rust-build-audit.md) Publish Rust build audit — medium/S
 - [T-006](tasks/T-006-multi-day-multi-agent-skill.md) Build the multi-day multi-agent skill — high/L
 - [T-005](tasks/T-005-aio-rust-skill.md) Build the aio-rust skill — high/M
 - [T-003](tasks/T-003-post-task-perfectize-skill.md) Build post-task perfectize skill — medium/L

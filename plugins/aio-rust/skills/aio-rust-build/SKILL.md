@@ -1,13 +1,14 @@
 ---
 name: aio-rust-build
 description: |
-  Use when Rust builds are slow, cargo target/ folders fill the disk, several agents or
+  Use for Cargo configuration and disk management when cargo target/ folders fill the disk, several agents or
   terminals build Rust projects in parallel, or someone asks to set up ~/.cargo/config.toml,
   .cargo/config.toml, sccache, build-dir, target-dir, incremental compilation, debuginfo
   size, or cleanup of old build output. Also use before changing an existing cargo config
-  or redirecting build output with CARGO_TARGET_DIR.
+  or redirecting build output with CARGO_TARGET_DIR. For measurement, rebuild diagnosis,
+  benchmarks and reports, use aio-rust-build-audit.
 when_to_use: |
-  slow rust build, cargo build slow, compile time, incremental, target dir too big, disk full,
+  Cargo setup, incremental, target dir too big, disk full,
   No space left on device, sccache, build-dir, target-dir, CARGO_TARGET_DIR, cargo config,
   ~/.cargo/config.toml, debuginfo, split-debuginfo, cargo clean, cargo-sweep, parallel agents,
   build chậm, ổ đầy, dọn target
