@@ -61,8 +61,8 @@
     {
       "name": "aio-xstate",
       "source": "./plugins/aio-xstate",
-      "description": "Build XState v5 state machines the right way — design-first planning, params-first typing, and canonical actor patterns for TypeScript and React, with anti-god-machine enforcement.",
-      "version": "1.0.12",
+      "description": "Build XState v5 state machines the right way — design-first planning, params-first typing, and canonical actor patterns for TypeScript and React, with anti-god-machine enforcement, plus pointers to the go-xstate (Go) and xstate-dotnet (C#) ports.",
+      "version": "1.1.0",
       "author": {
         "name": "aiocean"
       }
@@ -212,19 +212,19 @@
       }
     },
     {
-      "name": "aio-code-review",
-      "source": "./plugins/aio-code-review",
-      "description": "Runs an adaptive, project-aware code-review workflow and carries Google's engineering code-review playbook it applies. The workflow profiles the project, detects its real lint/type-check/test tooling and house conventions, reviews on two tracks (mechanical + semantic 8-dimension rubric), adversarially verifies each finding, and emits an LGTM verdict against The Standard (\"improves code health, not perfection\"). Also coaches the reviewer and CL-author roles. Source: github.com/google/eng-practices (CC-BY 3.0).",
-      "version": "1.1.1",
+      "name": "aio-make-it-work",
+      "source": "./plugins/aio-make-it-work",
+      "description": "Assess product behavior and architecture together. Rank gaps, plan each feature, and decide what to do now, next, or only after measurement.",
+      "version": "1.1.0",
       "author": {
         "name": "aiocean"
       }
     },
     {
-      "name": "aio-longrun",
-      "source": "./plugins/aio-longrun",
-      "description": "Carry one large task to a verified result over days and many sessions: a human-approved contract of checkable criteria, one bounded multi-agent step per wake-up, a separate skeptical judge for every verdict, and a record folder in the repo that any waker (launchd, cron, Paseo, Temporal) drives.",
-      "version": "1.0.1",
+      "name": "aio-code-review",
+      "source": "./plugins/aio-code-review",
+      "description": "Runs an adaptive, project-aware code-review workflow and carries Google's engineering code-review playbook it applies. The workflow profiles the project, detects its real lint/type-check/test tooling and house conventions, reviews on two tracks (mechanical + semantic 8-dimension rubric), adversarially verifies each finding, and emits an LGTM verdict against The Standard (\"improves code health, not perfection\"). Also coaches the reviewer and CL-author roles. Source: github.com/google/eng-practices (CC-BY 3.0).",
+      "version": "1.2.0",
       "author": {
         "name": "aiocean"
       }
@@ -304,8 +304,8 @@
     {
       "name": "aio-rust",
       "source": "./plugins/aio-rust",
-      "description": "Panic-free Rust for AI agents: a strict clippy profile (unwrap, expect, panic, indexing, overflowing arithmetic, truncating casts; unsafe forbidden) applied by script, a replacement table for every rejected panic site, and a check gate (profile-enforced clippy, no lint escapes, tests) before done. 2 skills: aio-rust (panic-free code) and aio-rust-build (fast builds with bounded disk: debuginfo, per-workspace build-dir, sccache, incremental kept on, cleanup, safe for parallel agents).",
-      "version": "1.0.0",
+      "description": "Three Rust skills for panic-free code with strict Clippy checks, fast builds with bounded disk use, and verified API migrations with differential tests, shadow replay and staged cutover.",
+      "version": "1.1.0",
       "author": {
         "name": "aiocean"
       }

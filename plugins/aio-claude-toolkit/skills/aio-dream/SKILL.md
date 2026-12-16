@@ -13,8 +13,8 @@ You are performing a **dream** — a reflective pass over your memory files. Syn
 
 ## Environment
 
-- Memory directory: !`echo "${CLAUDE_MEMORY_DIR:-$HOME/.claude/projects/$(pwd | sed 's|/|-|g')/memory}"`
-- Session transcripts: !`echo "${CLAUDE_PROJECT_DIR:-$HOME/.claude/projects/$(pwd | sed 's|/|-|g')}"` (JSONL files — each file is one past session)
+- Memory directory: !`echo "${CLAUDE_MEMORY_DIR:-$HOME/.claude/projects/$(pwd | sed 's|[^A-Za-z0-9]|-|g')/memory}"`
+- Session transcripts: !`echo "$HOME/.claude/projects/$(pwd | sed 's|[^A-Za-z0-9]|-|g')"` (JSONL files — each file is one past session)
 
 ## Phase 1 — Orient
 

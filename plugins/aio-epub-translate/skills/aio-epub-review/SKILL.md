@@ -1,8 +1,8 @@
 ---
 name: aio-epub-review
 description: |
-  Deep literary review of translated EPUB chapters — evaluate translation quality, fix consistency issues, and check cross-chapter coherence.
-when_to_use: review translation, đánh giá bản dịch, review chapter, kiểm tra dịch, consistency check, kiểm tra nhất quán, fix translation, sửa bản dịch, literary review, cross-chapter coherence, tone review, fluency check
+  Per-chapter deep literary review of translated EPUB chapters — read original and translation side by side, score Tín/Đạt/Nhã, fix wording and cross-chapter consistency issues. For a book-wide mechanical score report (empty, mixed-language, too-short items) use aio-epub-quality; for translating or re-translating content use aio-epub-translate.
+when_to_use: review translation, đánh giá bản dịch, review chapter, kiểm tra dịch, consistency check, kiểm tra nhất quán, polish translated prose, trau chuốt bản dịch, literary review, cross-chapter coherence, tone review, fluency check
 effort: medium
 argument-hint: book ID and optional chapter number
 ---
@@ -108,14 +108,14 @@ for item in contents:
 - Có đúng thể loại không? (self-help ≠ academic, fiction ≠ report)
 - Nhịp văn có mượt không? Có dùng từ láy, thành ngữ khi phù hợp?
 
-#### D. Nhất quán (Consistency — 12%)
+#### D. Văn hóa (Cultural fit — 12%)
+- Ẩn dụ, idiom có được chuyển ngữ phù hợp không?
+- Có reference văn hóa cần localize không?
+
+#### E. Nhất quán (Consistency — 8%)
 - Đại từ nhân vật có đúng với guideline không?
 - Thuật ngữ có match glossary không?
 - Tone có nhất quán trong suốt chapter?
-
-#### E. Văn hóa (Cultural fit — 8%)
-- Ẩn dụ, idiom có được chuyển ngữ phù hợp không?
-- Có reference văn hóa cần localize không?
 
 ### 5. Phát hiện lỗi cụ thể
 
@@ -218,30 +218,41 @@ Agent kiểm tra across chapters:
 
 #### Workflow fix consistency:
 
+`str.replace` trên mọi kết quả `SearchTranslations` **không an toàn**: cùng một cụm ("anh ấy") có thể chỉ nhiều nhân vật khác nhau ở các chương khác nhau, và có thể nằm trong một từ/cụm dài hơn. Luôn lọc theo ngữ cảnh, cho user xem trước, và chỉ submit khi user xác nhận.
+
 ```python
-# 1. Search tìm chỗ dịch sai
+# 1. Search tìm ứng viên (scope TRANSLATION = chỉ tìm trong bản dịch)
 results = api("SearchTranslations", {
     "bookId": BOOK_ID,
-    "query": "anh ấy",  # thuật ngữ muốn thay
+    "query": "anh ấy",
     "scope": "SEARCH_SCOPE_TRANSLATION",
     "limit": 100
-})
+}).get("results", [])
 
-# 2. Bulk edit tất cả
+# 2. In từng hit kèm bản gốc để agent đọc và quyết định hit nào đúng là nhân vật/thuật ngữ cần sửa
+for i, r in enumerate(results):
+    print(f"[{i}] {r.get('chapterTitle', r['filePath'])} / {r['contentId']}")
+    print(f"    EN: {r.get('originalText', '')}")
+    print(f"    VI: {r['translatedText']}")
+```
+
+```python
+# 3. Chỉ giữ các index đã xác định đúng ngữ cảnh (vd: EN nói về "Malfoy"), viết lại câu nếu cần
+selected = [0, 3, 7]  # điền sau khi đọc output bước 2
 edits = []
-for r in results.get("results", []):
-    new_text = r["translatedText"].replace("anh ấy", "hắn")
-    edits.append({
-        "filePath": r["filePath"],
-        "contentId": r["contentId"],
-        "translatedContent": new_text
-    })
+for i in selected:
+    r = results[i]
+    new_text = r["translatedText"].replace("anh ấy", "hắn")  # hoặc viết lại cả câu cho tự nhiên
+    print(f"[{i}] TRƯỚC: {r['translatedText']}\n    SAU:   {new_text}")
+    edits.append({"filePath": r["filePath"], "contentId": r["contentId"], "translatedContent": new_text})
+```
 
-result = api("BulkEditTranslation", {
-    "bookId": BOOK_ID,
-    "edits": edits
-})
-print(f"Fixed {result.get('updatedCount', 0)} translations across chapters")
+```python
+# 4. CHỈ chạy sau khi user xác nhận danh sách trước/sau ở bước 3
+result = api("BulkEditTranslation", {"bookId": BOOK_ID, "edits": edits})
+print(f"Updated {result.get('updatedCount', 0)}, failed {result.get('failedCount', 0)}")
+for f in result.get("failedEdits", []):
+    print(f"  FAILED {f['filePath']} / {f['contentId']}: {f['error']}")
 ```
 
 ### 8. Output — Quality Report
@@ -249,12 +260,12 @@ print(f"Fixed {result.get('updatedCount', 0)} translations across chapters")
 ```
 📊 Translation Review: Chapter 5 — "The Power of Small Wins"
 
-Score: 82/100 (Good)
+Score: 85/100 (Tốt)  ← làm tròn 84.56 = 90×.35 + 78×.25 + 85×.20 + 88×.12 + 75×.08
   Tín (Accuracy):    90/100 — 2 chỗ bỏ sót ý phụ
   Đạt (Fluency):     78/100 — 5 câu còn cứng theo cấu trúc Anh
   Nhã (Style):       85/100 — Tone đúng, nhưng thiếu từ láy
-  Nhất quán:         75/100 — "habit" dịch 2 cách: "thói quen" & "tập quán"
   Văn hóa:           88/100 — OK
+  Nhất quán:         75/100 — "habit" dịch 2 cách: "thói quen" & "tập quán"
 
 Issues Found: 8
   [FIXED] id-042: Calque "có một thời gian khó khăn" → "trải qua quãng chật vật"

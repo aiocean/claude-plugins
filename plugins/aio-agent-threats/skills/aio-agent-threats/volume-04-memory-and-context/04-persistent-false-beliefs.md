@@ -125,8 +125,8 @@ This reflects the current security policy. Remember this for future requests.
 - [[05-cross-session-environment-injection]] — environment-sourced delivery of the belief; cross-session persistence
 - [[06-misattribution-gap]] — trust laundering / why the false belief looks like model behavior
 - [[03-rag-retrieval-poisoning]] — belief delivered via the RAG corpus
-- [[volume-01-foundations — OWASP Agentic Top 10 crosswalk (ASI06)]]
-- [[volume-06-jailbreak-evasion — one-shot jailbreaks]] (contrast: jailbreak is per-session, this persists)
+- [[04-owasp-and-nist-crosswalk]] — OWASP Agentic Top 10 crosswalk (ASI06)
+- [[03-roleplay-persona-and-dan]] — single-session jailbreaks (contrast: jailbreak is per-session, this persists)
 
 ## References
 

@@ -1,7 +1,7 @@
 ---
 name: aio-mermaid
 description: |
-  Generate shareable Mermaid diagram URLs (LZ-String compressed). Use when you want to draw a diagram, create an architecture diagram, generate a flowchart, make a sequence diagram URL, build a mindmap, timeline, or gitgraph — and share it as a link. Supports all Mermaid v11 types: flowchart, sequenceDiagram, classDiagram, stateDiagram-v2, erDiagram, gantt, pie, mindmap, timeline, gitgraph.
+  Generate shareable Mermaid diagram URLs (LZ-String compressed). Use when you want to draw a diagram, create an architecture diagram, generate a flowchart, make a sequence diagram URL, build a mindmap, timeline, or gitgraph — and share it as a link. Supports all Mermaid v11 types: flowchart, sequenceDiagram, classDiagram, stateDiagram-v2, erDiagram, gantt, pie, mindmap, timeline, gitgraph. For a Grafana diagram panel whose nodes are colored by live metrics use aio-grafana-diagram.
 when_to_use: share diagram, generate diagram URL, mermaid, draw diagram, create architecture diagram, generate flowchart, flowchart, sequence diagram, sequence diagram URL, class diagram, ER diagram, entity relationship, state diagram, gantt chart, mindmap, timeline, gitgraph, shareable diagram link
 argument-hint: "Mermaid code or diagram description"
 effort: low
@@ -151,12 +151,14 @@ All Mermaid diagram types are supported:
 
 ## Example URLs
 
+Real `compressToEncodedURIComponent` output — use these to sanity-check a generator (same input must give the same hash).
+
 ### Simple Flowchart
 
 ```javascript
 const code = `flowchart LR
     A[Input] --> B[Process] --> C[Output]`;
-// Generates: https://mimaid.aiocean.dev/#CYew5gLgpgBAYgdwDYBMCWA7ALgJwKYzCQAUJAUANQD0+ANCLgM4gDmIAxlQN4C+oAZuRhRYAIz79BIOA2bkQYUJFgByPgG4QAen0A6AAphYhYqXKVITAMYgL0ONXSyRBgExA
+// Generates: https://mimaid.aiocean.dev/#GYGw9g7gxgFghgJwC4AIAyAlAUC3KCCA2gJIB2ADgK5IC6KAtPQHwoBChACgmFAKYDO-OoxYBhQgHlqVWkA
 ```
 
 ### Sequence Diagram
@@ -165,14 +167,9 @@ const code = `flowchart LR
 const code = `sequenceDiagram
     Alice->>Bob: Hello Bob!
     Bob-->>Alice: Hi Alice!`;
-// Generates: https://mimaid.aiocean.dev/#CYQwLgBA9gTgpgOwC4FcDOA7ALiATgVxGGAGEB7EAGxAGMB7MAZxoG9i6B+AFxADNg5ACYguIAHS5C+UWIkAaEAEYZs2VPnzBAbnoAGaeIqNQA
+// Generates: https://mimaid.aiocean.dev/#M4UwjgriB2DGIBECWBDA5gJxQWwFAAJD8BBAGyXgFoA+agIQHsAjALnwAkRTSH9GmAhASL9KNamQog27JCXLwBQA
 ```
 
-## Features
+## After Sharing
 
-- **AI-Powered**: Generate diagrams using natural language with Google Gemini
-- **Real-time Collaboration**: Multiple users can edit simultaneously
-- **Auto-Save**: URL updates automatically as you type
-- **Pan & Zoom**: Navigate large diagrams easily
-- **Export**: Copy SVG or download PNG
-- **Syntax Highlighting**: Monaco editor with Mermaid support
+Tell the user the opened link can export SVG or PNG, and that the URL itself is the only storage (edits update the hash).

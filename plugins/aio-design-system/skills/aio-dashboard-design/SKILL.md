@@ -1,7 +1,7 @@
 ---
 name: aio-dashboard-design
 description: |
-  Design and review SaaS analytics dashboards — chart selection, anti-patterns, WCAG 2.2 a11y, color palettes, and storytelling.
+  Design and review SaaS analytics dashboards — chart selection, anti-patterns, WCAG 2.2 a11y, color palettes, and storytelling. For general (non-dashboard) UI/UX critique use aio-uiux; for Grafana / observability dashboards over metrics and logs use aio-monitoring-observability.
 when_to_use: dashboard design, chart selection, dashboard review, KPI card, dataviz, chart a11y, dashboard anti-pattern, storytelling with data
 argument-hint: "Dashboard URL, screenshot, or design brief"
 effort: medium
@@ -91,7 +91,7 @@ Mỗi màn hình / widget phải đóng gói được trong **một câu** nêu 
 Hero = author-driven insight + 1–3 annotation trực tiếp trên data point quan trọng. Phần reader-driven exploration (filter, small multiples, drill) đẩy xuống dưới hoặc tab con. Anti-pattern cần tránh: *"filter-first, insight-never"* (user phải click qua mấy bộ lọc mới thấy được insight). (Segel & Heer 2010.)
 
 ### 3. Encoding khớp thang đo (Cleveland–McGill ranking)
-Quantitative → **position / length** (bar, line, dot, scatter). Ordinal → sequential single-hue luminance. Nominal → spatial region (facet) rồi hue ≤8. Part-to-whole → horizontal bar 100% hoặc donut + center label (≤3 slice). Matrix → heatmap. Hierarchy → treemap. **Never:** pie >3 slice, bubble cho precision, rainbow sequential, 3D bất kỳ, dual-axis (trừ 3 exception ở Principle 5), radar/spider, gauge/dial (dùng bullet graph).
+Quantitative → **position / length** (bar, line, dot, scatter). Ordinal → sequential single-hue luminance. Nominal → spatial region (facet) rồi hue ≤6 (Rule 3.5.2). Part-to-whole → horizontal bar 100% hoặc donut + center label (≤3 slice). Matrix → heatmap. Hierarchy → treemap. **Never:** pie / donut >3 slice, bubble cho precision, rainbow sequential, 3D bất kỳ, dual-axis (trừ 3 exception ở Principle 5), radar/spider, gauge/dial (dùng bullet graph).
 
 ### 4. KPI card có context, không bao giờ số trần
 Anatomy bắt buộc: **label + tabular-nums value + delta với comparator phrase + trend glyph + sparkline + optional target tick**. Abbreviate display (`$12.3K`); tooltip và `aria-label` đưa số đầy đủ. Semantic color chỉ khi hướng "tốt" rõ ràng; **invert** cho churn / CPA / error rate / unsubscribe / time-to-resolution. Luôn kèm `↑↓` để không dependent vào color. (Few pitfall #2/#3; Rosling "size instinct"; Tufte sparkline; Shopify/Stripe/Vercel convergence.)
@@ -100,7 +100,7 @@ Anatomy bắt buộc: **label + tabular-nums value + delta với comparator phra
 **Bar/column/area**: không bao giờ truncate y-axis. **Line**: truncate chỉ khi annotate rõ ràng (Correll, Bertini & Franconeri CHI 2020 chứng minh truncation phóng đại perceived effect size *ngay cả khi viewer biết*). Mọi widget disclose `source + timeframe + last-refresh + n`. Forecast/low-sample → confidence band. Mọi aggregate phải có "break down by" để phát hiện Simpson's Paradox. **Dual-axis exception** (whitelist, có annotation): (a) same-measure-different-unit (°C/°F), (b) finance convention (price + volume), (c) connected-audience với known correlation.
 
 ### 6. Data-ink discipline + semantic color system
-Maximize data-ink ratio → 1.0 (Tufte). Erase gridline đậm, redundant label, background tô, legend khi có thể direct-label. Reserve color cho **signal** — một accent per screen; grey hóa phần còn lại. Lock design token: `color.chart.{brand, neutral, success, warning, danger, info, categorical.1..8, sequential.blue, diverging.rdbu}`. **Default palette:** Okabe-Ito (categorical, Wong 2011), Viridis/Cividis (sequential), RdBu/BrBG (diverging).
+Maximize data-ink ratio → 1.0 (Tufte). Erase gridline đậm, redundant label, background tô, legend khi có thể direct-label. Reserve color cho **signal** — một accent per screen; grey hóa phần còn lại. Lock design token: `color.chart.{brand, neutral, success, warning, danger, info, categorical.1..8, sequential.blue, diverging.rdbu}` — palette có 8 slot nhưng một chart dùng tối đa 6 (vượt → gộp *"Other"* hoặc ranked bar + filter). **Default palette:** Okabe-Ito (categorical, Wong 2011), Viridis/Cividis (sequential), RdBu/BrBG (diverging).
 
 ### 7. Shneiderman mantra là baseline, không phải feature
 Triển khai **đầy đủ**: Overview → Zoom & Filter → Details on Demand → **History** → **Extract**. History = URL-shareable filter state + bookmarkable view + undo. Extract = CSV/PNG/PDF của current view có **metadata row** (filter applied, range, generated-at UTC). `Cmd+K` command bar cho power user (Linear/Stripe/Superhuman pattern). (Shneiderman 1996 — SaaS analytics vẫn underdeliver History và Extract tới 2026.)
@@ -169,9 +169,9 @@ Reject PR / block release nếu bất kỳ điểm nào xuất hiện:
 1. Bar / column / area với y-axis không start từ 0
 2. Dual-axis ngoài 3 exception đã whitelist (§Principle 5)
 3. Bất kỳ 3D (pie, bar, area, surface)
-4. Pie >3 slice hoặc donut >5 slice
+4. Pie hoặc donut >3 slice
 5. Gauge / dial / speedometer
-6. ≥8 color categorical trong một chart
+6. >6 color categorical trong một chart
 7. Rainbow colormap cho sequential data
 8. Red/green một mình không có glyph + label
 9. KPI card không có comparator phrase

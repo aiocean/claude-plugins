@@ -96,8 +96,8 @@ for vol_dir in "$SKILL_DIR"/volume-*; do
     fi
 
     models+="  - $title\n"
-    ((vol_count++))
-    ((total++))
+    vol_count=$((vol_count + 1))
+    total=$((total + 1))
   done
 
   if [[ $vol_count -gt 0 ]]; then

@@ -3,11 +3,14 @@ name: aio-html-explorer
 description: |
   One self-contained HTML file holding genuinely different options side by side on a shared set
   of criteria, so the choice gets made from the page instead of from memory. Reach for it when
-  two or more real alternatives are live and someone has to pick one and record why.
+  two or more real alternatives are live, someone has to pick one and record why, and the
+  user asks for an artifact (an HTML page or ADR file). Reasoning through a choice in chat
+  belongs to aio-mental-models, or aio-architect-advisor for architecture; a decision already
+  made is recorded by aio-html-report.
 when_to_use: |
-  compare options, architecture alternatives, vendor selection, build vs buy, tradeoff matrix,
-  decision record, ADR, scenario planning, option map, shortlist, "which approach should we
-  pick", "weigh these up", so sánh phương án, chọn phương án nào,
+  HTML comparison page, options comparison page, tradeoff matrix page, option map,
+  ADR for an open decision, decision page for vendor selection, build vs buy page,
+  scenario planning page, "make a page comparing these options", trang so sánh phương án,
   label the criteria, write the recommendation sentence
 argument-hint: "the decision + the options + evidence sources"
 effort: high
@@ -19,7 +22,7 @@ An explorer is one page that puts the alternatives on a shared baseline and ends
 
 ## Reference routing
 
-Seven rows load every time. Every other row states a condition you can answer no to — from the request text, the contract keys, the material in hand, or the validator's output. **A row whose condition does not match is a row not read**, and leaving it unread is the design. Measured on a plain architecture-options request against the files on disk, 2026-08-13: 190 KB if every row fires, 118 KB with these conditions applied, of which 87 KB is the always set. The `references/data-story.md` row postdates that measurement and carries its own cost: 12 KB when an option is plotted against a threshold or a budget, 17 KB when a criterion cell also holds a rate, measured 2026-08-13. Paths are relative to `${CLAUDE_PLUGIN_ROOT}`.
+Seven rows load every time. Every other row states a condition you can answer no to — from the request text, the contract keys, the material in hand, or the validator's output. **A row whose condition does not match is a row not read**, and leaving it unread is the design. Paths are relative to `${CLAUDE_PLUGIN_ROOT}`.
 
 | Open | When |
 |---|---|

@@ -47,7 +47,9 @@ console.log('https://mimaid.aiocean.dev/#' + LZString.compressToEncodedURICompon
 
 Static architecture diagrams go stale. This skill generates Mermaid diagrams that are embedded in Grafana as live panels: each node's color reflects the current health of that component based on metric thresholds.
 
-> "create grafana diagram", "mermaid in grafana", "data-driven diagram", "dynamic diagram", "metric binding", "system visualization", "grafana dashboard"
+> "grafana diagram", "diagram panel", "jdbranham diagram", "mermaid in grafana", "metric binding", "color nodes by metric", "live system diagram"
+
+Generic diagram requests (flowchart, sequence, ER, state) go to aio-mermaid; general Grafana dashboards and alerting go to aio-monitoring-observability.
 
 The skill follows a four-phase workflow:
 
@@ -57,7 +59,7 @@ The skill follows a four-phase workflow:
 
 **Bind** — maps each node to a Prometheus query or SQL time-series query. The binding requires `format: "time_series"` — nodes without a time field are silently skipped by the `jdbranham-diagram-panel` plugin. Thresholds determine green/yellow/red coloring.
 
-**Output** — a complete Grafana panel JSON block ready to paste into a dashboard, plus the raw Mermaid code for validation at `mermaid.live`.
+**Output** — a complete Grafana panel JSON block ready to paste into a dashboard (diagram definition in `options.content`, reducer in `fieldConfig.defaults.custom.valueName`), plus the raw Mermaid code for validation at `mermaid.live`. The panel bundles mermaid 10.8.0, so the generated code uses `graph`/classic shapes rather than the v11 `@{ shape }` syntax.
 
 A typical bound query (MySQL / OpenTelemetry):
 

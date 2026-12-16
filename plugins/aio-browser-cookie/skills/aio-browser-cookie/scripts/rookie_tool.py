@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import platform
 import sys
 import urllib.error
@@ -22,7 +23,6 @@ COMMON_BROWSERS = [
     "opera",
     "opera_gx",
     "vivaldi",
-    "zen",
 ]
 
 
@@ -92,6 +92,8 @@ def get_browser_loader(rookiepy, browser_name: str):
 def load_cookies(args):
     if args.path and args.browser:
         raise SystemExit("Use either --browser or --path, not both.")
+    if args.key_path and not args.path:
+        raise SystemExit("--key-path only applies together with --path.")
 
     rookiepy = load_rookiepy()
     domains = split_domains(args.domain)
@@ -163,10 +165,22 @@ def format_cookies(output_format: str, cookies: list[dict]) -> str:
 def write_output(output_path: str | None, data: str) -> None:
     if output_path:
         path = Path(output_path).expanduser()
-        path.write_text(data, encoding="utf-8")
+        # Owner-only: cookie exports and authenticated responses are secrets.
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        os.chmod(path, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(data)
         print(str(path))
         return
     print(data)
+
+
+def print_response_headers(status: int, headers) -> None:
+    eprint(f"status: {status}")
+    for key, value in headers.items():
+        if key.lower() == "set-cookie":
+            value = value.split("=", 1)[0] + "=<redacted>"
+        eprint(f"{key}: {value}")
 
 
 def command_doctor(_args) -> int:
@@ -232,18 +246,19 @@ def command_request(args) -> int:
         with opener.open(request, timeout=args.timeout) as response:
             body = response.read().decode("utf-8", errors="replace")
             if args.include_headers:
-                eprint(f"status: {response.status}")
-                for key, value in response.headers.items():
-                    eprint(f"{key}: {value}")
+                print_response_headers(response.status, response.headers)
             write_output(args.output, body)
             return 0
     except urllib.error.HTTPError as exc:
         body = exc.read().decode("utf-8", errors="replace")
         if args.include_headers:
-            eprint(f"status: {exc.code}")
-            for key, value in exc.headers.items():
-                eprint(f"{key}: {value}")
+            print_response_headers(exc.code, exc.headers)
         write_output(args.output, body)
+        return 1
+    except OSError as exc:
+        # URLError (DNS, refused connection, TLS) and read timeouts.
+        reason = getattr(exc, "reason", exc)
+        eprint(f"request failed: {reason}")
         return 1
 
 
@@ -309,7 +324,7 @@ def build_parser() -> argparse.ArgumentParser:
     request_parser.add_argument(
         "--include-headers",
         action="store_true",
-        help="Print response status and headers to stderr",
+        help="Print response status and headers to stderr (Set-Cookie values redacted)",
     )
     request_parser.add_argument("--output", help="Write response body to this file")
     request_parser.set_defaults(func=command_request)

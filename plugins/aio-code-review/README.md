@@ -26,14 +26,18 @@ The plugin surfaces this framework in both directions: what the reviewer should 
 
 The skill runs reviews and coaches both the reviewer and author roles.
 
-**Run a review (the workflow).** When there's actual code to review, the skill authors and runs an adaptive, project-aware review workflow instead of eyeballing the diff:
+**Run a review.** By default the skill does a single-pass review: scope the diff (a GitHub PR is checked out in a separate worktree so the project's tools run on the PR's code), run the repo's own lint / type-check / test commands in check-only mode, apply the eight-dimension checklist plus the surrounding code's conventions, verify each finding against the real file, and give an LGTM verdict against The Standard.
 
-1. **Profile** — three agents in parallel understand the project, detect the lint/type-check/test tooling it *actually configures*, and extract its house conventions and design patterns.
-2. **Mechanical** — run the detected tools and parse their output into findings scoped to the diff.
-3. **Semantic** — a multi-lens sweep applying the eight-dimension rubric *plus the discovered conventions*, so the review enforces this codebase's style rather than generic advice.
-4. **Consolidate** — dedup both tracks, adversarially verify each finding against the real code (linters and LLMs both produce false positives), severity-rank, and emit an LGTM verdict against The Standard.
+**Opt-in multi-agent workflow.** When you ask for it (or name a tier) and the Workflow tool is available, the skill states the agent-count estimate, then runs an adaptive, project-aware workflow:
 
-Tier the run `lean` / `standard` / `maximal` to scale lenses, discovery rounds, and verification votes. Trivial one-file diffs skip the workflow. The full harness lives in `skills/aio-code-review/references/review-workflow.md`.
+1. **Profile** — three agents in parallel understand the project, detect the lint/type-check/test tooling it *actually configures* (check-only commands), and extract its house conventions and design patterns.
+2. **Mechanical** — run the detected tools without modifying files (test suites one at a time) and parse their output into findings scoped to the diff.
+3. **Semantic** — six lenses covering the eight-dimension rubric *plus the discovered conventions*; later rounds see earlier findings and report only new ones.
+4. **Consolidate** — dedup both tracks, adversarially verify every finding against the real code, severity-rank, and emit an LGTM verdict.
+
+Tier the run `lean` / `standard` / `maximal` to scale lenses, rounds, and verification votes (1 / 1 / 3). The harness lives in `skills/aio-code-review/references/review-workflow.md`.
+
+**Related skills.** Deep parallel fleet review (security / architecture / performance agents): `aio-review-deep`. Quick pre-commit check against the snapshot baseline: `aio-review-quick`. PR operations: `aio-github`.
 
 **As a reviewer**, the skill covers:
 
@@ -53,7 +57,7 @@ Tier the run `lean` / `standard` / `maximal` to scale lenses, discovery rounds, 
 
 **For both**, the skill covers emergencies — what actually qualifies as one (small AND one of: major launch, production bug, legal issue, security hole) and what does not (soft deadlines, end of sprint, dev has worked on this for a long time).
 
-Six deep-dive reference files cover each topic in full when a summary is not enough.
+Eleven deep-dive reference files cover each topic in full when a summary is not enough, plus `review-workflow.md` for the opt-in workflow.
 
 ## The discipline underneath
 

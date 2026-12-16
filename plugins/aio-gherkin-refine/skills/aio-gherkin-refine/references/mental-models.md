@@ -35,11 +35,11 @@ The single most effective technique for discovering scenarios before writing the
 
 ### Rule of Thumb
 
-> If a single rule has more than 4-5 examples, the rule is too broad. Split it into two rules.
+> If a single rule has more than 4 examples, the rule is too broad. Split it into two rules.
 
 ### What This Looks Like in Gherkin
 
-Each green example card becomes a Scenario. Each blue rule card often becomes a Feature (or Background context).
+Each blue rule card becomes a `Rule:` block inside the Feature (Gherkin 6+); each green example card becomes a Scenario under its rule. The yellow story card names the Feature. Red question cards do not become Gherkin — answer them first. See the `Rule` section in `writing-guide.md` for a worked example.
 
 ---
 

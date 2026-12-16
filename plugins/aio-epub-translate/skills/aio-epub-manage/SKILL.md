@@ -2,7 +2,7 @@
 name: aio-epub-manage
 description: |
   Browse books, check translation progress, manage guidelines, view TOC, fork books, publish to community, reset chapters, and view usage stats.
-when_to_use: list books, liệt kê sách, check progress, xem tiến độ, update guideline, cập nhật guideline, book info, thông tin sách, fork book, nhân bản sách, publish book, đăng sách, community books, sách cộng đồng, reset book, reset chapter, usage stats, thống kê, browse books, translation progress, TOC
+when_to_use: list books, liệt kê sách, glossary management, quản lý glossary, check progress, xem tiến độ, update guideline, cập nhật guideline, book info, thông tin sách, fork book, nhân bản sách, publish book, đăng sách, community books, sách cộng đồng, reset book, reset chapter, usage stats, thống kê, browse books, translation progress, TOC
 effort: low
 argument-hint: book ID (optional)
 ---
@@ -16,7 +16,7 @@ Browse, monitor, and manage EPUB books on the translation server.
 ## API Setup
 
 ```python
-import json, urllib.request, os
+import json, urllib.request, os, struct
 
 BASE = "https://read-api.aiocean.dev/ListBooks.v1.BookService"
 KEY = os.environ.get("AIO_EPUB_API_KEY", "")
@@ -29,15 +29,42 @@ def api(method, body):
     })
     with urllib.request.urlopen(req) as resp:
         return json.loads(resp.read())
+
+def api_stream(method, body):
+    """Server-streaming RPC (ListBooks, ResetBook): Connect envelopes, returns every message."""
+    payload = json.dumps(body).encode('utf-8')
+    req = urllib.request.Request(f"{BASE}/{method}",
+        data=struct.pack(">BI", 0, len(payload)) + payload,
+        headers={"Content-Type": "application/connect+json", "X-License-Key": KEY})
+    messages = []
+    with urllib.request.urlopen(req) as resp:
+        while header := resp.read(5):
+            flags, size = struct.unpack(">BI", header)
+            msg = json.loads(resp.read(size) or b"{}")
+            if flags & 0b10:  # end-of-stream frame carries the error, if any
+                if "error" in msg:
+                    raise RuntimeError(f"{method}: {msg['error']}")
+                break
+            messages.append(msg)
+    return messages
 ```
+
+## Destructive operations — xác nhận trước khi chạy
+
+`DeleteBook`, `ResetBook`, `ResetChapter`, `RemarkChapter` xóa bản dịch và không hoàn tác được. Trước khi gọi bất kỳ method nào trong số này:
+
+1. Lấy `GetBook` (title) và `GetTranslationProgress` (`translatedElements` của cả sách, hoặc của đúng `fileProgress` cho chapter) rồi cho user xem: sách nào, chapter nào, bao nhiêu bản dịch sẽ mất.
+2. Đề xuất `ForkBook` làm bản backup trước khi xóa/reset cả sách.
+3. Chỉ gọi khi user trả lời xác nhận rõ ràng cho đúng sách/chapter đó. Yêu cầu mơ hồ ("dọn sách", "làm lại từ đầu") không phải là xác nhận.
 
 ## Operations
 
 ### List Books
 
 ```python
-books = api("ListBooks", {"pageSize": 50, "pageNumber": 1})
-for book in books.get("books", []):
+# ListBooks là server-streaming → api_stream (api() unary bị từ chối HTTP 415)
+books = [b for m in api_stream("ListBooks", {"pageSize": 50, "pageNumber": 1}) for b in m.get("books", [])]
+for book in books:
     print(f"  {book['id'][:40]}...")
     print(f"    Title: {book['title']}")
     print(f"    Author: {book['author']}")
@@ -92,7 +119,7 @@ print(result["message"])
 ```python
 result = api("GenerateTOC", {
     "bookId": BOOK_ID,
-    "modelId": "claude-sonnet-4-6",
+    "modelId": "",  # "" = model mặc định của server; ID khác lấy từ api("GetModels", {})
     "language": "vi"
 })
 # Note: GenerateTOC trả về {"toc": ...}, khác với GetTableOfContent {"tableOfContent": ...}
@@ -173,6 +200,8 @@ print(result["guideline"])
 
 ### Delete Book
 
+> **Destructive** — xóa vĩnh viễn sách và mọi bản dịch. Theo mục *Destructive operations* ở trên trước khi chạy.
+
 ```python
 result = api("DeleteBook", {"bookId": BOOK_ID})
 print(result["message"])
@@ -220,15 +249,15 @@ for book in books.get("books", []):
 Reset toàn bộ sách về trạng thái gốc (xóa folder unpacked, giải nén lại, prepare lại):
 
 ```python
-result = api("ResetBook", {"bookId": BOOK_ID})
-print(result["message"])
+for m in api_stream("ResetBook", {"bookId": BOOK_ID}):  # server-streaming
+    print(m.get("progressMessage") or m.get("message", ""))
 ```
 
-> **Cẩn thận**: Mất toàn bộ bản dịch và markings. Dùng khi sách bị lỗi nghiêm trọng.
+> **Destructive** — mất toàn bộ bản dịch và markings. Chỉ dùng khi sách bị lỗi nghiêm trọng, sau khi theo mục *Destructive operations* (fork backup + user xác nhận).
 
 ### Reset Chapter
 
-Reset 1 chapter — xóa bản dịch VÀ markings, trả về trạng thái gốc:
+Reset 1 chapter — xóa bản dịch VÀ markings, trả về trạng thái gốc. **Destructive** — theo mục *Destructive operations* trước khi chạy:
 
 ```python
 result = api("ResetChapter", {
@@ -241,6 +270,8 @@ print(result["message"])
 > Khác với `RemarkChapter` (chỉ xóa bản dịch, giữ markings). Dùng `ResetChapter` khi cần re-mark lại từ đầu.
 
 ### Remark Chapter (remove translations, keep markings)
+
+**Destructive** — xóa bản dịch của chương. Theo mục *Destructive operations* trước khi chạy.
 
 ```python
 result = api("RemarkChapter", {
@@ -371,4 +402,4 @@ print(f"Shortest: {stats['shortestChapter']['filePath']} ({stats['shortestChapte
 | Kiểm tra chất lượng bản dịch | `aio-epub-quality` |
 | Xuất sách đã dịch | `aio-epub-export` |
 
-**Workflow**: `aio-epub-setup` → `aio-epub-upload` → `aio-epub-translate` → `aio-epub-quality` → `aio-epub-export`
+**Workflow**: `aio-epub-setup` → `aio-epub-upload` → `aio-epub-analyze` → `aio-epub-translate` → `aio-epub-quality` → `aio-epub-review` → `aio-epub-export`

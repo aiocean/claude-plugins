@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What This Is
 
-A Claude Code plugin marketplace (`aiocean/claude-plugins`) containing 35+ independent plugins. Users install via:
+A Claude Code plugin marketplace (`aiocean/claude-plugins`) containing independent plugins, each prefixed `aio-` (the list lives in `.claude-plugin/marketplace.json`). Users install via:
 ```bash
 /plugin marketplace add aiocean/claude-plugins
 /plugin install <plugin-name>@aiocean-plugins
@@ -27,7 +27,7 @@ plugins/{plugin-name}/
 
 **Critical conventions:**
 - Plugin folder name MUST match `name` in `plugin.json`
-- Skill folder name typically matches plugin name
+- Skill folder name matches the skill's frontmatter `name`; single-skill plugins usually reuse the plugin name
 - SKILL.md frontmatter requires `name` and `description` fields — description must include trigger words/phrases for skill discovery
 - **Script path**: Use `${CLAUDE_PLUGIN_ROOT}` — the official Claude variable that resolves to the plugin's root directory at runtime.
 - Every SKILL.md with scripts MUST use `${CLAUDE_PLUGIN_ROOT}` to locate scripts/references:
@@ -35,7 +35,6 @@ plugins/{plugin-name}/
   SCRIPTS="${CLAUDE_PLUGIN_ROOT}/skills/{skill-name}/scripts"
   ```
   Then reference scripts as `$SCRIPTS/script-name`. NEVER use `~/.claude/skills/` or hardcoded cache paths.
-- Script naming: prefix with skill name (e.g., `worktree-create.sh`, `worktree-sync.sh`)
 - Any change inside `plugins/{plugin-name}/` MUST include a version bump in `plugins/{plugin-name}/.claude-plugin/plugin.json`
   - Use semantic versioning:
   - `patch` for fixes/docs/internal script updates
@@ -48,18 +47,20 @@ plugins/{plugin-name}/
 
 ## Plugin Categories
 
-- **Script-based** (worktree, ios-device-debug, youtube, claude-manager, install, feedback): Shell/Python/TS scripts that execute actions
-- **Knowledge/Reference** (mental-models, monitoring, neobrutalism, react-minimal-effects, gherkin-refine, xstate, tui, golang-mastery): Documentation-only skills that provide frameworks and patterns
-- **Hybrid** (reflect, epub-packing, bun-fullstack-setup, codebase-oracle, deep-plan, debug, code-review): Scripts + documentation
-- **MCP Integration** (jira, github, gitlab, confluence, google-workspace, x, tanca, rag-kit, research-kit, browser-cookie): Thin wrappers around MCP servers
+`.claude-plugin/marketplace.json` is the plugin list; the root `README.md` groups the same plugins for readers. Skills fall into four kinds:
+
+- **Script-based** (e.g. aio-ios-device-debug, aio-youtube, aio-image): scripts that execute actions
+- **Knowledge/Reference** (e.g. aio-golang-mastery, aio-tui, aio-starrocks): documentation-only frameworks and patterns
+- **Hybrid** (e.g. aio-advisor, aio-codeflow, aio-epub-translate): scripts + documentation
+- **MCP Integration** (e.g. aio-devops github/gitlab, aio-saas-tools, aio-research): thin wrappers around MCP servers — document tool names and parameters from the server's real tool list, never from memory
 
 ## Adding a New Plugin
 
 1. Create `plugins/{name}/.claude-plugin/plugin.json`
-2. Create `plugins/{name}/skills/{name}/SKILL.md` with frontmatter
+2. Create `plugins/{name}/skills/{skill-name}/SKILL.md` with frontmatter
 3. Add scripts/references as needed
 4. Register in `.claude-plugin/marketplace.json`
-5. Add description to `README.md`
+5. Add a row to the matching table in `README.md`
 6. Run `bash scripts/validate-marketplace.sh` to verify everything is correct
 
 **Note:** The public marketplace site at https://claude-plugins.aiocean.dev/ regenerates itself on every push to `main` via the `Deploy to Cloudflare Pages` workflow (`.github/workflows/pages.yml`). `scripts/sync-content.py` walks the marketplace + per-plugin SKILL.md frontmatter into `docs/content/plugins/**.md`, then `bun run generate` in `docs/` produces static HTML. No manual docs edits needed when adding a plugin — see `docs/CLAUDE.md` for the data-flow diagram and Nuxt-layer details.
@@ -87,6 +88,8 @@ effort: medium
 - **`argument-hint`** (optional): Short hint displayed in UI so users know what arguments the skill accepts.
 - **`effort`** (optional): Thinking effort level — `low` for knowledge-only skills, `medium` for standard, `high`/`max` for complex reasoning skills.
 - **`model`** (optional): Force a specific model — `haiku` for lightweight lookups, `sonnet` for standard, `opus` for deep analysis.
+- **`context: fork`** + **`agent`** (optional): run the skill as a subagent. Only for skills that do not spawn subagents or ask the user — a forked subagent cannot use Task or AskUserQuestion.
+- **`allowed-tools`** (optional): restrict the tools the skill may use.
 
 ## Build system
 

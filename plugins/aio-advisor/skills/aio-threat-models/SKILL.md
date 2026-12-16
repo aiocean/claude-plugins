@@ -1,16 +1,13 @@
 ---
 name: aio-threat-models
 description: |
-  Threat modeling framework advisor — selects the right framework(s) for the system (security, privacy, AI/ML, cloud, K8s), walks through application, and composes findings across frameworks. Use proactively when reviewing architecture for risk, conducting a security architecture review, assessing a system's attack surface, enumerating threats, analyzing security posture, modeling vulnerabilities, or performing a structured risk assessment.
+  Threat modeling framework advisor — selects the right framework(s) for the system (security, privacy, AI/ML, cloud, K8s), walks through application, and composes findings across frameworks. Use proactively when reviewing architecture for risk, conducting a security architecture review, assessing a system's attack surface, enumerating threats, analyzing security posture, modeling vulnerabilities, or performing a structured risk assessment. Owns system-wide framework selection (STRIDE, LINDDUN, PASTA, attack trees, ATLAS). For AI-agent-specific attack vectors (prompt injection, tool/MCP abuse, memory poisoning, multi-agent, jailbreaks) use aio-agent-threats.
 when_to_use: threat model, security risk analysis, privacy risk, attack surface, secure architecture review, STRIDE, LINDDUN, PASTA, MITRE ATT&CK, ATLAS, Attack Tree, Kill Chain, DPIA, OWASP LLM Top 10, NIST AI RMF, adversarial ML, cloud threat modeling, Kubernetes threat, threat model as code, DFD, trust boundary
 argument-hint: "System, scope, or architecture to model"
 effort: high
 ---
 
 # Threat Modeling Framework Advisor
-
-> "Threat modeling is analyzing representations of a system to highlight concerns about security and privacy characteristics."
-> — Threat Modeling Manifesto (2020)
 
 ## Workflow: How to Use This Skill
 
@@ -36,7 +33,7 @@ If the user's message already contains enough context, proceed directly to Step 
 
 ```bash
 TM="${CLAUDE_PLUGIN_ROOT}/skills/aio-threat-models/scripts"
-npx tsx "$TM/search-models.ts" "<user's threat modeling problem>" --top 5 --json
+bun "$TM/search-models.ts" "<user's threat modeling problem>" --top 5 --json
 ```
 
 Read the full markdown file for each top result before proceeding. Use the routing table as a secondary guide:
@@ -51,7 +48,7 @@ Read the full markdown file for each top result before proceeding. Use the routi
 | **High-value attack scenario** | Attack Trees |
 | **Creative threat discovery, diverse team** | Security Cards + PnG (consider hTMM) |
 | **Requirements-phase threat modeling** | hTMM (Cards + PnG + SQUARE) |
-| **ML/AI system** | OWASP LLM Top 10 + MITRE ATLAS + NIST AI RMF + NIST AI 100-2 |
+| **ML/AI system** | OWASP LLM Top 10 + MITRE ATLAS + NIST AI RMF + NIST AI 100-2 (agent-specific vectors: hand off to aio-agent-threats) |
 | **Cloud-native / K8s** | Shared Responsibility + CNCF 4-layer + K8s Threat Matrix |
 | **CTI / incident analysis** | Diamond Model + Kill Chain / UKC + MITRE ATT&CK |
 | **Agile sprint integration** | Threat Model as Code (pytm / Threagile) + Continuous TM |
@@ -120,9 +117,9 @@ $TM/list-models.sh --count              # Quick count per volume
 Find relevant frameworks by meaning, not just keywords. Uses pre-computed embeddings (snowflake-arctic-embed-xs, 384-dim, runs locally).
 
 ```bash
-npx tsx "$TM/search-models.ts" "how to model privacy threats in an ML system"
-npx tsx "$TM/search-models.ts" "framework for kubernetes security review" --top 3
-npx tsx "$TM/search-models.ts" "enterprise threat modeling at scale" --json
+bun "$TM/search-models.ts" "how to model privacy threats in an ML system"
+bun "$TM/search-models.ts" "framework for kubernetes security review" --top 3
+bun "$TM/search-models.ts" "enterprise threat modeling at scale" --json
 ```
 
 Options:
@@ -134,7 +131,7 @@ Options:
 ### Rebuild embeddings (after adding or editing content)
 
 ```bash
-npx tsx "$TM/build-embeddings.ts"
+bun "$TM/build-embeddings.ts"
 ```
 
 ---
@@ -251,21 +248,6 @@ _Cloud-native, microservices, and continuous threat modeling_
 
 ---
 
-## Top 10 Most-Used Frameworks
-
-1. **STRIDE** — default software-centric starting point
-2. **LINDDUN** — privacy-native parallel to STRIDE (mandatory for PII systems)
-3. **Shostack 4-Questions** — methodology-agnostic scaffold wrapping everything
-4. **DFD + Trust Boundaries** — system representation for STRIDE/LINDDUN/PASTA
-5. **Attack Trees** — quantitative analysis of high-value attack scenarios
-6. **MITRE ATT&CK** — de-facto standard TTP catalog
-7. **PASTA** — risk-centric methodology for regulated industries
-8. **MITRE ATLAS** — ML-system TTP catalog
-9. **OWASP Top 10 for LLM** — curated LLM threat checklist
-10. **Continuous Threat Modeling** — modern DevSecOps practice
-
----
-
 ## Empirical Reminders
 
 From the literature (Scandariato 2015, Tuma 2018, Xiong 2019):
@@ -293,36 +275,3 @@ Plus community-derived:
 - **STRIDE-only for PII systems** — misses 5 privacy threat categories; always pair with LINDDUN
 - **One-time threat modeling** — Manifesto value: "Continuous refinement over single delivery"
 - **Automation theater** — generating reports no one reads
-
----
-
-## Sources & Further Reading
-
-### Canonical Books
-
-- Shostack, A. (2014). *Threat Modeling: Designing for Security*. Wiley.
-- UcedaVélez, T., Morana, M.M. (2015). *Risk Centric Threat Modeling*. Wiley.
-- Tarandach, I., Coles, M. (2020). *Threat Modeling: A Practical Guide for Development Teams*. O'Reilly.
-- Swiderski, F., Snyder, W. (2004). *Threat Modeling*. Microsoft Press.
-
-### Systematic Literature Reviews
-
-- Scandariato, R., Wuyts, K., Joosen, W. (2015). "A descriptive study of Microsoft's threat modeling technique". *Requirements Engineering* 20:163–180.
-- Tuma, K., Calikli, G., Scandariato, R. (2018). "Threat analysis of software systems: A systematic literature review". *Journal of Systems and Software* 144:275–294.
-- Xiong, W., Lagerström, R. (2019). "Threat modeling — A systematic literature review". *Computers & Security* 84:53–69.
-
-### Online Resources
-
-- Threat Modeling Manifesto: https://www.threatmodelingmanifesto.org/
-- Adam Shostack's site: https://shostack.org/resources/threat-modeling
-- OWASP Threat Modeling: https://owasp.org/www-community/Threat_Modeling
-- CMU SEI Threat Modeling: https://www.sei.cmu.edu/blog/threat-modeling-12-available-methods/
-- LINDDUN: https://linddun.org/
-- MITRE ATT&CK: https://attack.mitre.org/
-- MITRE ATLAS: https://atlas.mitre.org/
-- NIST AI Resource Center: https://airc.nist.gov/
-
----
-
-_"Threat modeling is a journey of understanding — not a snapshot."_
-— Threat Modeling Manifesto (2020)

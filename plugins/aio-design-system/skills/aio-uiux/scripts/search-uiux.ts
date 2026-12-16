@@ -1,9 +1,9 @@
-#!/usr/bin/env npx tsx
+#!/usr/bin/env bun
 /**
  * Semantic search across UI/UX knowledge base using pre-computed embeddings.
  * Uses snowflake-arctic-embed-xs for query embedding, cosine similarity against embeddings.json.
  *
- * Usage: npx tsx search-uiux.ts "how to design accessible forms"
+ * Usage: bun search-uiux.ts "how to design accessible forms"
  * Options:
  *   --top N    Number of results (default: 5)
  *   --json     Output as JSON
@@ -12,17 +12,23 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { existsSync } from "node:fs";
-import { execSync } from "node:child_process";
+import { execSync, spawnSync } from "node:child_process";
 
 const SCRIPT_DIR = import.meta.dirname;
 const MODEL_ID = "Snowflake/snowflake-arctic-embed-xs";
 const EMBEDDINGS_FILE = join(SCRIPT_DIR, "embeddings.json");
+const REFS_DIR = join(SCRIPT_DIR, "..", "references");
+// Arctic-embed is asymmetric: queries take this prefix, documents do not (model card, "Using Huggingface transformers").
+const QUERY_PREFIX = "Represent this sentence for searching relevant passages: ";
 
 // Auto-install dependencies if missing
 const nodeModules = join(SCRIPT_DIR, "node_modules");
 if (!existsSync(nodeModules)) {
   console.error("Installing dependencies...");
-  execSync("npm install --silent", { cwd: SCRIPT_DIR, stdio: "inherit" });
+  execSync("bun install --silent", { cwd: SCRIPT_DIR, stdio: "inherit" });
+  // Bun cannot resolve a package installed after the process started; re-run in a fresh process.
+  const rerun = spawnSync(process.execPath, process.argv.slice(1), { stdio: "inherit" });
+  process.exit(rerun.status ?? 1);
 }
 
 const { pipeline } = await import("@huggingface/transformers");
@@ -79,7 +85,7 @@ async function main() {
   const { query, top, json } = parseArgs(args);
 
   if (!query) {
-    console.error('Usage: npx tsx search-uiux.ts "your query here" [--top N] [--json]');
+    console.error('Usage: bun search-uiux.ts "your query here" [--top N] [--json]');
     process.exit(1);
   }
 
@@ -89,14 +95,14 @@ async function main() {
 
   // Embed the query
   const embedder = await pipeline("feature-extraction", MODEL_ID);
-  const output = await embedder(query, { pooling: "cls", normalize: true });
+  const output = await embedder(QUERY_PREFIX + query, { pooling: "cls", normalize: true });
   const queryVector = Array.from(output.data as Float32Array);
 
   // Compute similarities
   const scored = topics.map((t) => ({
     title: t.title,
     category: t.category,
-    file: t.file,
+    file: join(REFS_DIR, t.file),
     score: cosineSimilarity(queryVector, t.vector),
   }));
 
@@ -114,6 +120,7 @@ async function main() {
     for (const r of results) {
       const catLabel = r.category.replace(/-/g, " ");
       console.log(`  ${r.rank}. ${r.title} (${catLabel}) — score: ${r.score}`);
+      console.log(`     ${r.file}`);
     }
     console.log(`\n${results.length} results shown.`);
   }

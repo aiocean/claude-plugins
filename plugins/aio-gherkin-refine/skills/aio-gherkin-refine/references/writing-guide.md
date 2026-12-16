@@ -59,7 +59,7 @@ Then the response status is 201 and order_id is returned
 ```gherkin
 Given Alice is a registered customer
 When Alice places an order for "Running Shoes"
-Then the order is confirmed and Alice receives a confirmation email
+Then Alice's order is confirmed
 ```
 
 ### How to Find Domain Language
@@ -89,6 +89,40 @@ Name should complete the sentence: *"It should..."* or describe a business rule:
 - ❌ `Scenario: Test 1`
 - ❌ `Scenario: Happy path`
 - ❌ `Scenario: When the user clicks the button`
+
+---
+
+## Rule — One Business Rule per Block
+
+`Rule:` (Gherkin 6+) groups the scenarios that illustrate one business rule. It is the direct target for an Example Mapping blue card: each rule card becomes a `Rule:`, each green example card becomes a Scenario inside it.
+
+```gherkin
+Feature: Password Reset
+
+  Rule: A reset link expires after 24 hours
+
+    Scenario: Link used within 24 hours sets a new password
+      Given Alice requested a reset link 23 hours ago
+      When Alice sets a new password using the link
+      Then Alice can sign in with the new password
+
+    Scenario: Link used after 24 hours is rejected
+      Given Alice requested a reset link 25 hours ago
+      When Alice tries to set a new password using the link
+      Then Alice is told the link has expired
+
+  Rule: A reset link can be used only once
+
+    Scenario: Second use of a link is rejected
+      Given Alice already reset her password with a link
+      When Alice tries to use the same link again
+      Then Alice is told the link has already been used
+```
+
+- State the rule as a sentence that can be true or false — not a topic name (`Rule: Expiry` is too vague).
+- A `Rule:` can have its own `Background` for context shared by all scenarios under that rule only.
+- If a rule collects more than 4 scenarios, it is probably two rules — split it.
+- Some older Cucumber implementations lack `Rule:` support; there, keep the rule sentence as a comment above its scenarios.
 
 ---
 
@@ -143,10 +177,10 @@ Use when the **same behavior** needs to be verified with **multiple data combina
 ### Good Use
 
 ```gherkin
-Scenario Outline: Invalid passwords are rejected
-  Given I am on the sign-in page
-  When I enter the password "<password>"
-  Then I see the error "<error>"
+Scenario Outline: Invalid passwords are rejected at sign-up
+  Given Alice is signing up
+  When Alice chooses the password "<password>"
+  Then Alice is told "<error>"
 
   Examples:
     | password | error                          |
@@ -155,22 +189,9 @@ Scenario Outline: Invalid passwords are rejected
     | "        "| Password cannot be only spaces |
 ```
 
-### Bad Use (each row tells a different story)
+### Bad Use
 
-```gherkin
-# DON'T DO THIS — these are different scenarios, not data variations
-Scenario Outline: User actions
-  When the user does "<action>"
-  Then "<result>" happens
-
-  Examples:
-    | action        | result           |
-    | signs in      | sees dashboard   |
-    | resets pass   | gets email       |
-    | deletes acct  | account removed  |
-```
-
-Fix: write each as a separate named Scenario.
+An Outline whose rows each tell a different story (different action, different rule) is a set of separate scenarios in disguise. Before/after example: anti-pattern #13 in `review-checklist.md`.
 
 ### Outline Rules
 
@@ -206,7 +227,9 @@ Feature: Order Management
 
 - If only 1 of 3 scenarios needs the shared context → inline the Given in that scenario
 - If Background contains more than 3 steps → your scenarios may be too coupled
-- If Background sets up data that some scenarios override → split into two Feature files
+- If Background sets up data that some scenarios override → split into separate `Rule:` blocks (each with its own Background) or separate Feature files
+
+Before/after example of Background misuse: anti-pattern #12 in `review-checklist.md`.
 
 ---
 
@@ -215,9 +238,8 @@ Feature: Order Management
 | Steps | Verdict |
 |-------|---------|
 | 3-5   | ✅ Ideal |
-| 6-7   | ⚠️ Acceptable — consider extracting Background |
-| 8-10  | ⚠️ Probably doing too much — review for split |
-| 10+   | ❌ Split required |
+| 6-8   | ⚠️ Acceptable — check it still tests one rule |
+| 9+    | ❌ Split required (fails the "No scenario exceeds 8 steps" gate) |
 
 ---
 
@@ -229,14 +251,19 @@ Use named personas for clarity:
 - ❌ `Given I am a premium customer` — "I" is ambiguous in multi-role systems
 - ❌ `Given the user is a premium customer` — "the user" is vague
 
-Personas make multi-role scenarios readable:
+Personas make multi-role scenarios readable — one scenario per rule, each with one When:
 
 ```gherkin
-Scenario: Admin can see all orders, customer can only see their own
+Scenario: Admin sees orders from all customers
   Given Alice is a customer with 2 orders
+  And Carol is a customer with 3 orders
   And Bob is an admin
   When Bob views the orders list
-  Then Bob sees orders from all customers
+  Then Bob sees all 5 orders
+
+Scenario: Customer sees only her own orders
+  Given Alice is a customer with 2 orders
+  And Carol is a customer with 3 orders
   When Alice views the orders list
   Then Alice sees only her 2 orders
 ```

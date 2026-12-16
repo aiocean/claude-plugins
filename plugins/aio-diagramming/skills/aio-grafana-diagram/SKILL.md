@@ -1,8 +1,8 @@
 ---
 name: aio-grafana-diagram
 description: |
-  Create Grafana diagrams for live system visualization — analyzes codebase to auto-generate Mermaid diagrams with Prometheus metric binding. Each node is colored by health thresholds, turning a static architecture diagram into a live system diagram or service health monitor. Use when you need a dynamic Grafana dashboard with node coloring driven by real metrics. For standalone shareable diagrams use aio-mermaid instead.
-when_to_use: create grafana diagram, mermaid in grafana, diagram panel, data-driven diagram, dynamic diagram, dynamic grafana dashboard, flowchart, sequence diagram, state diagram, ER diagram, grafana dashboard, metric binding, Prometheus metric binding, system visualization, live system diagram, service health monitor, node coloring
+  Build a Grafana diagram panel (jdbranham-diagram-panel) for live system visualization — scans a codebase, generates a Mermaid topology, and binds each node to a Prometheus/SQL metric so the node is colored by health thresholds. Use when the user wants a grafana diagram, a diagram panel, metric binding on diagram nodes, or a live system diagram. For a standalone shareable diagram (flowchart, sequence, ER, state, etc.) use aio-mermaid. For Grafana dashboards, alerts and observability in general use aio-monitoring-observability.
+when_to_use: grafana diagram, grafana diagram panel, jdbranham diagram, jdbranham-diagram-panel, diagram panel, mermaid in grafana, metric binding, bind metrics to diagram nodes, color nodes by metric, live system diagram, live architecture health, service health diagram
 argument-hint: "Codebase path or diagram intent"
 effort: high
 ---
@@ -35,7 +35,7 @@ Output a component inventory: `[service_name, type, connections[], metrics_avail
 
 Based on discovered components, generate Mermaid syntax:
 
-1. Choose diagram type: `graph LR` (service flow), `graph TB` (layered arch), `sequenceDiagram` (request flow)
+1. Choose diagram type: `graph LR` (service flow), `graph TB` (layered arch), `sequenceDiagram` (request flow). The plugin bundles **mermaid 10.8.0**, so use `graph`/`flowchart` with classic node shapes (`[ ]`, `( )`, `[( )]`, `{ }`); do NOT use the v11 `@{ shape: ... }` syntax that aio-mermaid recommends — it will not parse here.
 2. Create nodes with meaningful IDs matching metric naming conventions (underscores, no special chars)
 3. Use subgraphs to group related services (Frontend, Backend, Data, Infrastructure)
 4. Add edge labels for protocol/relationship types (HTTP, gRPC, TCP, pub/sub)
@@ -45,11 +45,11 @@ Based on discovered components, generate Mermaid syntax:
 
 For each node, identify and bind a relevant metric:
 
-1. Match node IDs to available Prometheus/datasource metric aliases
+1. Match node IDs to available Prometheus/datasource metric aliases (series display name, after the character replacement in "Character Replacement" below)
 2. Generate query targets with `format: "time_series"` (required for diagram binding)
 3. Ensure every query includes a `time` field — nodes without time series will not update
 4. Set thresholds: Green (healthy), Yellow (degraded), Red (critical)
-5. Use metric composites when a node health depends on multiple signals
+5. Use metric composites when a node health depends on multiple signals (`options.composites`)
 
 ### Phase 4: OUTPUT — Generate Importable Grafana Panel JSON
 
@@ -61,10 +61,31 @@ Produce a complete panel JSON block ready to paste into a Grafana dashboard:
   "title": "<generated title>",
   "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
   "targets": [ /* generated queries */ ],
-  "options": { "display": { "diagramDefinition": "<generated mermaid>" } },
-  "fieldConfig": { "defaults": { "thresholds": { /* generated thresholds */ } } }
+  "options": {
+    "mode": "content",
+    "content": "<generated mermaid>",
+    "useBackground": true,
+    "composites": [],
+    "metricCharacterReplacements": [],
+    "style": ""
+  },
+  "fieldConfig": {
+    "defaults": {
+      "custom": { "valueName": "last" },
+      "thresholds": { /* generated thresholds */ }
+    },
+    "overrides": []
+  }
 }
 ```
+
+Option keys (from the plugin's `src/module.ts` / `src/config/types.ts`):
+- `options.content` — the Mermaid definition (`options.mode` = `"content"`; `"url"` loads it from `options.contentUrl` instead). Any other key is ignored and the panel shows its default `A-series --> B-series` diagram.
+- `options.useBackground` — `true` fills the node shape with the threshold color; `false` (default) colors only the indicator text.
+- `options.composites` — `[{ "name": "xyz", "members": ["A-series", "B-series"], "valueName": "last", "showLowestValue": false }]`.
+- `options.metricCharacterReplacements` — `[{ "replacementPattern": "/-/g", "replaceWithText": "_" }]` (a pattern starting with `/` is treated as a regex).
+- `options.style` — custom CSS injected after the plugin's styles.
+- `fieldConfig.defaults.custom.valueName` — reducer per series: `last`, `mean`, `min`, `max`, `sum`. It is a field option, not a panel option.
 
 Also output the raw Mermaid code separately so the user can preview at [mermaid.live](https://mermaid.live).
 
@@ -95,13 +116,18 @@ grafana-cli plugins install jdbranham-diagram-panel
       "datasource": "Prometheus",
       "refId": "A",
       "expr": "up{job=\"api\"}",
-      "legendFormat": "{{instance}}"
+      "legendFormat": "{{job}}",
+      "format": "time_series"
     }
   ],
   "options": {
-    "display": {
-      "diagramDefinition": "graph LR\n    api --> db\n    api --> cache"
-    }
+    "mode": "content",
+    "content": "graph LR\n    api --> db\n    api --> cache",
+    "useBackground": true
+  },
+  "fieldConfig": {
+    "defaults": { "custom": { "valueName": "last" } },
+    "overrides": []
   }
 }
 ```
@@ -144,12 +170,14 @@ graph LR
 
 ### Character Replacement
 
-Special characters in metric names are auto-replaced with underscore:
+The plugin always replaces these characters in series names with `_` (`getDiagramSeriesModel.tsx`: `/"|,|;|=|:|{|}|\//g`):
 ```
 " , ; = : { } /
 ```
 
-Example: `metric-name` becomes `metric_name`
+Example: `http{code="500"}` becomes `http_code__500__`.
+
+Any other character (hyphen `-`, dot `.`, space) is kept as-is. To bind a series named `metric-name` to node `metric_name`, add an entry under **Advanced > Metric Character Replacements** (`options.metricCharacterReplacements`, e.g. pattern `/-/g` → `_`), or rename the series with `legendFormat`/alias.
 
 ### Example: Binding Metrics to Nodes
 
@@ -230,17 +258,18 @@ Red: 80-100
 
 ### Indicator Mode
 
-- **Text color**: Colors the node text based on threshold
-- **Background color**: Fills the node shape with threshold color
+Panel option **Use shape background for metric indicator** (`options.useBackground`):
+- `false` (default): colors the node text based on threshold
+- `true`: fills the node shape with threshold color
 
 ## Metric Composites
 
-Combine multiple metrics for a single node. The "worst" threshold wins.
+Combine multiple metrics for a single node. The member with the **highest** value wins (or the lowest when **Show lowest value** / `showLowestValue` is on), so set thresholds so that higher = worse, or flip `showLowestValue`.
 
-**Composite Definition in Panel Editor:**
+**Composite Definition in Panel Editor (Composites category):**
 ```
 Name: xyz
-Metrics: A-series, B-series
+Members: A-series, B-series
 ```
 
 **Diagram uses composite name:**
@@ -249,7 +278,7 @@ graph LR
     xyz[Combined Status]
 ```
 
-If `A-series` is green but `B-series` is red, `xyz` shows red.
+If `A-series` = 10 (green) and `B-series` = 90 (red), `xyz` shows 90 (red).
 
 ## Value Mapping
 
@@ -273,92 +302,15 @@ graph LR
     $database --> $cache
 ```
 
-## Mermaid Syntax Reference
-
-### Flowchart (LR/RL/TD/BT)
-
-```
-graph LR
-    A[Start] --> B{Decision}
-    B -->|Yes| C[Action 1]
-    B -->|No| D[Action 2]
-    C --> E[End]
-    D --> E
-```
-
-### Sequence Diagram
-
-```
-sequenceDiagram
-    User->>API: Request
-    API->>DB: Query
-    DB-->>API: Result
-    API-->>User: Response
-```
-
-### Gantt Chart
-
-```
-gantt
-    title Project Timeline
-    dateFormat  YYYY-MM-DD
-    section Design
-    Research     :a1, 2024-01-01, 7d
-    Prototype    :a2, after a1, 14d
-    section Dev
-    Backend     :b1, after a2, 21d
-    Frontend    :b2, after b1, 14d
-```
-
-### State Diagram
-
-```
-stateDiagram-v2
-    [*] --> Idle
-    Idle --> Processing: Start
-    Processing --> Success: Complete
-    Processing --> Error: Fail
-    Success --> [*]
-    Error --> Idle: Retry
-```
-
-### Entity Relationship Diagram
-
-```
-erDiagram
-    USER ||--o{ ORDER : places
-    ORDER }|--|{ LINE_ITEM : contains
-    PRODUCT ||--o{ LINE_ITEM : "included in"
-```
-
-### Journey Diagram
-
-```
-journey
-    title User Checkout Flow
-    section Login
-      Enter credentials: 5: User
-      2FA prompt: 3: User
-    section Checkout
-      Add items: 5: User
-      Payment: 4: User, System
-```
-
 ## Advanced Features
 
-### Custom Theme
+### Theme Colors
 
-Panel Editor > Display > Theme > Custom
+Panel editor categories **Style Common: Dark/Light** and **Style FlowChart: Dark/Light** set Mermaid theme variables (font family, shape background, line, text, border colors) separately for Grafana dark and light themes (`options.mermaidThemeVariablesDark` / `options.mermaidThemeVariablesLight`).
 
-Define colors for:
-- Primary (lines/arrows)
-- Fill (node background)
-- Font (text color)
-- Edge labels
+### Custom CSS
 
-### CSS Override
-
-Panel Editor > Display > CSS Override
+Panel editor > Advanced > **Custom CSS** (`options.style`), applied after other styles:
 
 ```css
 .node rect {
@@ -374,7 +326,7 @@ Panel Editor > Display > CSS Override
 Per-series configuration:
 - Different thresholds per metric
 - Custom decimal precision
-- Different aggregation (min/max/mean/last/current)
+- Different reducer per series (`custom.valueName`: last/mean/min/max/sum)
 - Custom units
 
 ### Link Metrics

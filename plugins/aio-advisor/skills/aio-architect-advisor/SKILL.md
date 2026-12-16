@@ -1,8 +1,8 @@
 ---
 name: aio-architect-advisor
 description: |
-  Architecture decision advisor — guides pattern selection, application, synthesis, and stress-testing for system design, scaling, resilience, and migration decisions.
-when_to_use: architecture decision, system design, which pattern, design review, microservices vs monolith, scale this, decompose, migration strategy, database choice, event-driven, CQRS, resilience, availability, consistency, distributed system, API design, domain modeling, trade-off analysis
+  Architecture decision advisor — guides pattern selection, application, synthesis, and stress-testing for software system design, scaling, resilience, and migration decisions. Owns technical architecture trade-offs (microservices vs monolith, database or messaging choice). For non-technical or strategic decisions (business, career, team, product) use aio-mental-models; to look up or explain a single pattern use aio-architect-reference.
+when_to_use: architecture decision, system design, which pattern, design review, microservices vs monolith, scale this, decompose, migration strategy, database choice, event-driven, CQRS, resilience, availability, consistency, distributed system, API design, domain modeling, architecture trade-off analysis
 argument-hint: "Architecture decision or system to design"
 effort: medium
 ---
@@ -18,8 +18,8 @@ SA="${CLAUDE_PLUGIN_ROOT}/scripts"
 ```
 
 Available commands:
-- `npx tsx "$SA/search-patterns.ts" "<query>" --top 5 --json` — Semantic search across all 137 articles
-- `bash "$SA/list-patterns.sh"` — List all patterns grouped by volume
+- `bun "$SA/search-patterns.ts" "<query>" --top 5 --json` — Semantic search across all 137 articles (installs its dependencies on first run)
+- `bash "$SA/list-patterns.sh"` — List all patterns grouped by volume, each with its file path
 - `bash "$SA/list-patterns.sh" --volume N` — List patterns in volume N (1-10)
 - `bash "$SA/list-patterns.sh" --search "keyword"` — Search by keyword
 - `bash "$SA/compare-patterns.sh" "pattern-a" "pattern-b"` — Compare patterns side-by-side
@@ -46,7 +46,7 @@ Based on the user's context, find the 3-5 most relevant architecture patterns.
 
 **Primary method — Semantic search:**
 ```bash
-npx tsx "$SA/search-patterns.ts" "<user's problem described in natural language>" --top 5 --json
+bun "$SA/search-patterns.ts" "<user's problem described in natural language>" --top 5 --json
 ```
 
 **Secondary method — Routing table** (use when context clearly matches a category):
@@ -69,7 +69,7 @@ npx tsx "$SA/search-patterns.ts" "<user's problem described in natural language>
 | "Team growing, need structure" | conways-law, platform-engineering, modular-monolith, bounded-context |
 | "Cost optimization" | serverless, cache-aside, materialized-view, queue-based-load-leveling |
 
-**After finding patterns:** Read the full article for each selected pattern from `${CLAUDE_PLUGIN_ROOT}/volume-*/`.
+**After finding patterns:** Read the full article for each selected pattern. Search results carry the path in their `file` field (e.g. `volume-04-resilience/02-timeout-patterns.md`, relative to `${CLAUDE_PLUGIN_ROOT}`). For a routing-table slug, files are named `NN-<slug>.md`, so `ls "${CLAUDE_PLUGIN_ROOT}"/volume-*/*-<slug>.md` finds it.
 
 ### Step 3: APPLY — Walk Through Each Pattern
 

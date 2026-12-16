@@ -26,7 +26,7 @@ Six skills form a pipeline that extracts, patches, and recompiles Claude Code's 
 | Skill | Role |
 |-------|------|
 | `aio-patch-setup` | Scaffold a new patching project at CWD — copies the pipeline tools, docs, and an empty `patches.json` with a reference example beside it. |
-| `aio-patch-extract` | Extract `cli.js` + native `.node` modules from an installed claude binary into `dist/<arch>/`. |
+| `aio-patch-extract` | Extract `cli.js` + native `.node` modules from a claude binary you pass, or the npm-published package (latest or `CLAUDE_VERSION`), into `dist/<arch>/`. |
 | `aio-patch-compile` | Apply `patches.json` + `bun build --compile` → a patched binary at `dist/<arch>/claude`. Host arch by default; opt into cross-compile (`--target=all` or a CSV list). |
 | `aio-patch-anchor` | acorn-based AST navigator for `cli.js` — find and navigate anchor points, used for drift recovery when a Claude version bump moves them. |
 | `aio-patch-control` | Scaffold a reference HTTP control-channel gateway (Claude-as-a-service) or print the control-channel protocol docs. |
@@ -68,7 +68,7 @@ Found a broken skill? Want a new plugin? `aio-feedback` collects the details and
 
 > "report bug", "request feature", "request plugin", "file issue"
 
-It handles three issue types with structured templates: bug reports (plugin + what happened + steps to reproduce), feature requests (plugin + what + why), and plugin requests (proposed name + use cases). After submission, it returns the issue URL so you can track it.
+It handles three issue types with structured templates: bug reports (plugin + what happened + steps to reproduce), feature requests (plugin + what + why), and plugin requests (proposed name + use cases). Because the repository is public, it redacts private paths, code and secrets, shows you the final title and body, and submits only after you approve. After submission, it returns the issue URL so you can track it.
 
 ## Workflow pattern
 

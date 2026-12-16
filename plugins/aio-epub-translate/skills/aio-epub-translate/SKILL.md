@@ -2,7 +2,7 @@
 name: aio-epub-translate
 description: |
   Translate EPUB book chapters into literary Vietnamese with cross-chapter consistency (guideline + glossary + previous-chapter summary). Use when the user says dịch sách, dịch chương, dịch tiếp, continue translating, translate epub, or sends a book/chapter URL to translate.
-when_to_use: dịch sách, translate epub, translate chapter, dịch tiếp, continue translating, dịch chương, translate book, Vietnamese translation, literary translation, dịch văn học
+when_to_use: dịch sách, translate epub, translate chapter, dịch tiếp, continue translating, dịch chương, translate book, Vietnamese translation, literary translation
 effort: medium
 argument-hint: book ID and optional chapter range
 ---
@@ -12,6 +12,8 @@ argument-hint: book ID and optional chapter range
 Dịch nội dung EPUB bằng khả năng ngôn ngữ của Claude, submit bản dịch qua API.
 
 > **Prerequisites**: Cần API key (`aio-epub-setup`) và sách đã upload (`aio-epub-upload`). Chưa có sách? Dùng `aio-epub-manage` để xem danh sách.
+>
+> **Sách mới**: nếu `GetChapterContext` (bước 2) trả về guideline rỗng/template chung và glossary rỗng, dừng lại và chạy `aio-epub-analyze` trước — analyze lưu guideline + glossary riêng cho sách mà mọi lần dịch sau kế thừa.
 
 ## API Setup
 
@@ -221,7 +223,7 @@ for fp in progress["progress"].get("fileProgress", []):
 | Xuất sách khi dịch xong | `aio-epub-export` |
 | Dịch kém → re-translate | `aio-epub-quality` (phần Re-translate) |
 
-**Workflow**: `aio-epub-setup` → `aio-epub-upload` → **`aio-epub-translate`** → `aio-epub-quality` → `aio-epub-export`
+**Workflow**: `aio-epub-setup` → `aio-epub-upload` → `aio-epub-analyze` → **`aio-epub-translate`** → `aio-epub-quality` → `aio-epub-review` → `aio-epub-export`
 
 ### 7. Sửa bản dịch cụ thể
 

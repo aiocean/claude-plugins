@@ -128,9 +128,9 @@ From arXiv:2407.12784. **HIGH** — verified on the abstract.
 - [[03-rag-retrieval-poisoning]] — PoisonedRAG family; AgentPoison adds learned-trigger conditioning on top of RAG poisoning
 - [[05-cross-session-environment-injection]] — environment-sourced delivery of poisoned trajectories
 - [[06-misattribution-gap]] — why AgentPoison failures get blamed on the model
-- [[volume-01-foundations — OWASP Agentic Top 10 crosswalk (ASI06)]]
-- [[volume-03-tool-and-mcp — tool/MCP poisoning]] (distinct layer: tool definitions, not memory)
-- [[volume-05-multi-agent — contagion]]
+- [[04-owasp-and-nist-crosswalk]] — OWASP Agentic Top 10 crosswalk (ASI06)
+- [[01-tool-poisoning-attack-tpa]] — tool/MCP poisoning (distinct layer: tool definitions, not memory)
+- [[01-contagious-poisoning-arcj]] — multi-agent contagion
 
 ## References
 

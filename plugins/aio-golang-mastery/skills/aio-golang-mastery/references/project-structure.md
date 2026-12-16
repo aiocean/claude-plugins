@@ -31,7 +31,7 @@ myproject/
 ```go
 module github.com/myorg/myapp
 
-go 1.24
+go 1.27
 
 require (
     github.com/gin-gonic/gin v1.9.1
@@ -47,7 +47,7 @@ retract v1.0.1  // Critical bug
 // Tool dependencies (Go 1.24+)
 tool (
     golang.org/x/tools/cmd/stringer
-    github.com/golang/mock/mockgen
+    go.uber.org/mock/mockgen
 )
 ```
 
@@ -71,7 +71,7 @@ monorepo/
 
 ```go
 // go.work
-go 1.24
+go 1.27
 use (
     ./services/api
     ./services/worker
@@ -120,7 +120,7 @@ package myapp
 ## Dockerfile (Multi-Stage)
 
 ```dockerfile
-FROM golang:1.24-alpine AS builder
+FROM golang:1.27-alpine AS builder
 WORKDIR /app
 COPY go.mod go.sum ./
 RUN go mod download

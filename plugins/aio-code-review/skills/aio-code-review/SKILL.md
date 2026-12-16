@@ -1,8 +1,9 @@
 ---
 name: aio-code-review
-description: Runs an adaptive, project-aware code-review workflow (profile the project, detect its lint tools + conventions, run mechanical + semantic review, consolidate into an LGTM verdict) and carries the Google eng-practices playbook it applies — reviewer (what to look for, when to approve, severity-labeled comments, handling pushback) and PR/CL author (CL descriptions, splitting changelists, responding to comments). Use when reviewing or authoring a PR/MR/CL/diff, running a code review, deciding LGTM or LGTM threshold, authoring a merge request, assessing code health, handling a hotfix review, or replying to review feedback.
-when_to_use: code review, run a code review, review pr, review mr, review diff, lgtm, lgtm threshold, nit, approve pr, pr description, cl description, split pr, respond to review, pushback, hotfix, hotfix review, diff, diff review, changelist, CL, CL author, PR author, merge request, code health, lint, static analysis
-argument-hint: "PR/diff ref, or role (reviewer | author), or tier (lean | standard | maximal)"
+description: |
+  Single-pass code review with an LGTM verdict, plus the Google eng-practices playbook it applies — reviewer (8-dimension checklist, when to approve, severity-labeled comments, handling pushback) and PR/CL author (CL descriptions, splitting changelists, responding to comments). The default skill for "review my PR / review this diff / is this safe to merge". Optional opt-in multi-agent workflow (profile the project's tooling and conventions, mechanical + semantic tracks, verified findings) when the user asks for it. For a deep parallel fleet review (security / architecture / performance agents) use aio-review-deep; for a quick pre-commit check against the snapshot baseline use aio-review-quick; for PR operations (create, merge, comment, list) use aio-github.
+when_to_use: code review, review my pr, review this pr, review mr, review my diff, review this diff, diff review, is this safe to merge, lgtm, lgtm threshold, should I approve, approve pr, review comments, nit comment, pr description, cl description, split pr, split changelist, respond to review, review pushback, hotfix review, emergency review, CL author, PR author, merge request review, code health, review workflow
+argument-hint: "PR/diff ref, or role (reviewer | author), or tier (lean | standard | maximal) for the opt-in workflow"
 effort: medium
 ---
 
@@ -12,40 +13,53 @@ A **CL** (changelist) is one self-contained change under review — equivalent t
 
 This skill does two things:
 
-- **Runs a review** — authors and runs an adaptive review *workflow* over a diff/PR (the default when there's code in front of you). See **Run a review** below.
-- **Coaches a role** — the reviewer / author playbook. It's both the rubric the workflow's agents apply *and* your reference for reviewing by hand.
+- **Runs a review** — a single-pass review of a diff/PR ending in an LGTM verdict (the default when there's code in front of you). An opt-in multi-agent workflow exists for when the user asks for it. See **Run a review** below.
+- **Coaches a role** — the reviewer / author playbook. It's the rubric every review applies *and* your reference for reviewing by hand.
 
 Full principles and rationale: `references/01-overview.md`.
+
+**Which review skill:** this one for a normal "review my PR / diff" and for reviewer/author guidance. The user asks for a deep, fleet or parallel review → `aio-review-deep`. A quick pre-commit check of your own work against the snapshot baseline → `aio-review-quick`. PR operations (create, merge, list, comment) → `aio-github`. The built-in `/code-review` command is a correctness bug-hunt over the diff; use it when the user invokes it by name.
 
 ## Pick the lane first
 
 | User signal | Lane | Start with |
 |---|---|---|
-| "review this PR / check my diff / is this safe to merge" (code is present) | **Run a review** | the workflow below |
+| "review this PR / check my diff / is this safe to merge" (code is present) | **Run a review** | single-pass review below |
+| "run the review workflow / multi-agent review with this skill" or a tier named (`lean` / `standard` / `maximal`) | **Run a review**, workflow mode | the opt-in workflow below |
 | "how should I review / what do I look for / should I approve" (no diff, wants guidance) | **Reviewer** playbook | the 8-point checklist below |
 | "writing a PR description / split my change / respond to review comments" | **Author** playbook | the author sections below |
 | "is this an emergency / can we skip review" | either | the emergency section + `references/02-emergencies.md` |
-| Unclear | ask once; default **Run a review** if a diff exists, else **Reviewer** | — |
+| Unclear | ask once; default **Run a review** (single pass) if a diff exists, else **Reviewer** | — |
 
-## Run a review — the workflow
+## Run a review
 
-When there's actual code to review, don't eyeball it — run the adaptive review workflow. It profiles the project, reviews on two independent tracks, then kills its own false positives before giving a verdict:
+### 1. Scope the change
 
-1. **Profile** *(3 agents in parallel)* — understand the project · detect the lint/type-check/test tooling it *actually configures* · extract the house conventions and design patterns. These are independent discovery tasks, so they fan out, not run in sequence.
-2. **Mechanical** — run the tools the profile found (linters, type-checkers, tests) and parse their output into findings scoped to the diff.
-3. **Semantic** — a multi-lens sweep applying the **8-dimension rubric** below *plus the discovered house conventions*, so the review enforces *this* codebase's style, not generic advice.
-4. **Consolidate** — dedup both tracks, **adversarially verify each finding against the real code** (linters and LLMs both emit noise — a false positive erodes trust more than a missed nit), severity-rank, and synthesize an **LGTM verdict against The Standard**.
+- **Local change** — `git diff --name-only <base>` for the changed files; note the base ref (working tree vs `HEAD`, or `origin/main...HEAD`).
+- **GitHub PR** — review the PR's code, not whatever is checked out. Read it with `gh pr diff <n>` (files: `gh pr diff <n> --name-only`). To run the project's tools on it, check it out in a separate worktree so the user's checkout stays untouched:
+  ```bash
+  git worktree add --detach /tmp/pr-<n> && cd /tmp/pr-<n> && gh pr checkout <n> --detach
+  BASE_REF=$(gh pr view <n> --json baseRefName -q .baseRefName)
+  git fetch origin "$BASE_REF" && BASE=$(git merge-base "origin/$BASE_REF" HEAD)
+  ```
+  Remove it afterwards with `git worktree remove /tmp/pr-<n>`.
 
-**To run it:**
+### 2. Single-pass review (default)
 
-1. **Scope the diff inline first** — `git diff --name-only <base>` for the changed files, note the base ref (working tree vs `HEAD`, `origin/main...HEAD`, or a PR ref). For a GitHub PR, `gh pr diff <n>`.
-2. **Pick a tier** from the user's signal — `lean` (quick spot-check), `standard` (default), `maximal` ("thorough / audit / spare no cost"). Tier scales lenses, semantic rounds, and verify votes.
-3. **Author + run the Workflow** using the script in `references/review-workflow.md`, passing `args = { scope, base, files, tier }`. Pass the script inline; adapt the knobs to the detected project.
-4. **Present the consolidated report** in the eng-practices vocabulary — verdict, blocking items vs `Nit:`s, what's good, each comment kind and with a concrete fix.
+1. **Run the project's own checks, read-only.** Use the lint / type-check / test commands the repo configures (package.json scripts, Makefile, CI workflow). Only check-only modes: `prettier --check`, `cargo fmt --check`, `ruff format --check`, `gofmt -l`, linters without `--fix`. Never run a command that rewrites files. Run test suites one at a time.
+2. **Read the diff in the reviewer sequence** (broad view → main parts → the rest) and apply the **8-dimension checklist** below, plus the conventions of the surrounding code.
+3. **Verify each finding against the real code** before reporting it — open the file, confirm the line and the behavior. Drop anything you cannot confirm; a false positive erodes trust more than a missed nit.
+4. **Report** in the eng-practices vocabulary — LGTM verdict against The Standard (approve | approve-with-comments | request-changes), blocking items vs `Nit:` / `Optional:` / `FYI:`, what's good, each comment about the code with a concrete fix.
 
-**Skip the workflow** for a trivial one-file diff — a single reviewer agent (or reviewing it yourself against the checklist below) is enough; the multi-agent machinery is dead weight on a change with one obvious answer.
+### 3. Opt-in: the multi-agent workflow
 
-The full harness, its schemas, and the tuning knobs live in `references/review-workflow.md`. Workflow mechanics (pure-literal `meta`, barrier vs pipeline, budget guard, cache-safe resume) live in Claude Code's built-in `workflow-authoring` skill.
+Run it only when the user asks for it (or names a tier) **and** the Workflow tool is available in this session. It costs many agents: at `standard`, 3 profile agents + one per detected tool + 6 lenses × up to 2 rounds + one verify agent per finding + 1 synthesis agent. State that estimate and confirm before launching.
+
+It profiles the project (understanding · tooling · conventions, in parallel), runs a **Mechanical** track (the repo's tools in check-only mode) and a **Semantic** track (6 lenses covering the 8 dimensions plus house conventions), then **Consolidates**: dedup, adversarially verify every finding, severity-rank, LGTM verdict.
+
+Run it by passing the script in `references/review-workflow.md` inline to the Workflow tool with `args = { scope, base, files, tier, diffCmd }` (`diffCmd` = `gh pr diff <n>` for a PR). Tiers: `lean` (quick spot-check), `standard` (default), `maximal` ("thorough / audit / spare no cost").
+
+**Workflow tool not available** (subagent, or not enabled) → do the single-pass review above. For a parallel fleet review without the Workflow tool, point the user to `aio-review-deep`.
 
 ## The Standard (the senior principle — memorize)
 
@@ -63,7 +77,7 @@ Deep dive: `references/reviewer-01-standard.md`.
 
 ## Reviewer — every review touches 8 things
 
-These eight dimensions are the rubric the workflow's **Semantic** phase applies (one lens per concern), and your checklist when reviewing by hand.
+These eight dimensions are your checklist in a single-pass review. The opt-in workflow's **Semantic** phase covers them with 6 lenses (naming, comments and docs share one lens; style is checked as consistency with house conventions).
 
 1. **Design** — does the change belong here? Does it fit the system?
 2. **Functionality** — does it do what was intended, and is that good for users? Think about edge cases, concurrency, UI impact.

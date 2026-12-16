@@ -1,9 +1,9 @@
-#!/usr/bin/env npx tsx
+#!/usr/bin/env bun
 /**
  * Semantic search across mental models using pre-computed embeddings.
  * Uses snowflake-arctic-embed-xs for query embedding, cosine similarity against embeddings.json.
  *
- * Usage: bun run search-models.ts "how to break down complex problems"
+ * Usage: bun search-models.ts "how to break down complex problems"
  * Options:
  *   --top N    Number of results (default: 5)
  *   --json     Output as JSON
@@ -12,7 +12,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { existsSync } from "node:fs";
-import { execSync } from "node:child_process";
+import { execSync, spawnSync } from "node:child_process";
 
 const SCRIPT_DIR = import.meta.dirname;
 const MODEL_ID = "Snowflake/snowflake-arctic-embed-xs";
@@ -21,8 +21,11 @@ const EMBEDDINGS_FILE = join(SCRIPT_DIR, "embeddings.json");
 // Auto-install dependencies if missing
 const nodeModules = join(SCRIPT_DIR, "node_modules");
 if (!existsSync(nodeModules)) {
-  console.error("Installing dependencies...");
-  execSync("npm install --silent", { cwd: SCRIPT_DIR, stdio: "inherit" });
+  console.error("Installing dependencies (first run only)...");
+  execSync("bun install --silent", { cwd: SCRIPT_DIR, stdio: "inherit" });
+  // This bun process cannot resolve the package installed after it started; rerun it.
+  const rerun = spawnSync(process.execPath, process.argv.slice(1), { stdio: "inherit" });
+  process.exit(rerun.status ?? 1);
 }
 
 const { pipeline } = await import("@huggingface/transformers");
@@ -79,7 +82,7 @@ async function main() {
   const { query, top, json } = parseArgs(args);
 
   if (!query) {
-    console.error("Usage: bun run search-models.ts \"your query here\" [--top N] [--json]");
+    console.error("Usage: bun search-models.ts \"your query here\" [--top N] [--json]");
     process.exit(1);
   }
 

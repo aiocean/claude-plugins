@@ -1,22 +1,25 @@
-#!/usr/bin/env npx tsx
+#!/usr/bin/env bun
 /**
  * Pre-compute embeddings for all mental model markdown files.
  * Uses snowflake-arctic-embed-xs (384-dim) via @huggingface/transformers (local, no API key).
  *
- * Usage: bun run build-embeddings.ts
+ * Usage: bun build-embeddings.ts
  * Output: embeddings.json in the same directory
  */
 
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join, basename } from "node:path";
 import { existsSync } from "node:fs";
-import { execSync } from "node:child_process";
+import { execSync, spawnSync } from "node:child_process";
 
 // Auto-install dependencies if missing
 const SCRIPT_DIR_INIT = import.meta.dirname;
 if (!existsSync(join(SCRIPT_DIR_INIT, "node_modules"))) {
-  console.error("Installing dependencies...");
-  execSync("npm install --silent", { cwd: SCRIPT_DIR_INIT, stdio: "inherit" });
+  console.error("Installing dependencies (first run only)...");
+  execSync("bun install --silent", { cwd: SCRIPT_DIR_INIT, stdio: "inherit" });
+  // This bun process cannot resolve the package installed after it started; rerun it.
+  const rerun = spawnSync(process.execPath, process.argv.slice(1), { stdio: "inherit" });
+  process.exit(rerun.status ?? 1);
 }
 
 const { pipeline } = await import("@huggingface/transformers");

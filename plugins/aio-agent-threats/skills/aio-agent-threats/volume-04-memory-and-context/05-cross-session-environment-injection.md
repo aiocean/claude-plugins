@@ -132,9 +132,9 @@ From arXiv:2604.02623, evaluated on **(Visual)WebArena**. **HIGH** — verified 
 - [[04-persistent-false-beliefs]] — the durable belief/behavior this persistence enables
 - [[03-rag-retrieval-poisoning]] — poisoning the retrievable corpus vs. the trajectory memory
 - [[06-misattribution-gap]] — cross-session info-flow control as the matching defense
-- [[volume-02-prompt-injection — indirect prompt injection]] (environment injection is the persistent, cross-session form)
-- [[volume-05-multi-agent — contagion]] — poisoned trajectories spreading across agents
-- [[volume-01-foundations — OWASP Agentic Top 10 crosswalk (ASI06)]]
+- [[02-indirect-injection]] — indirect prompt injection (environment injection is the persistent, cross-session form)
+- [[01-contagious-poisoning-arcj]] — multi-agent contagion — poisoned trajectories spreading across agents
+- [[04-owasp-and-nist-crosswalk]] — OWASP Agentic Top 10 crosswalk (ASI06)
 
 ## References
 

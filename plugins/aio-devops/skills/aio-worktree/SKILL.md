@@ -1,86 +1,75 @@
 ---
 name: aio-worktree
 description: |
-  Manage git worktrees for parallel development workflows — create, sync, and spotlight preview.
-when_to_use: create worktree, sync worktree, manage worktrees, parallel development, worktree, git worktree, branch isolation, spotlight, worktree merge, worktree cleanup
+  Create, list, sync, merge and remove named git worktrees (`{repo}--wtr-{name}` folders on `wtr-{name}` branches), so several features or several parallel agents each work on their own branch and directory. Sync uses rebase + fast-forward so the worktree and main end at the same commit hash. Spotlight mirrors a worktree's files into the main checkout for hot-reload preview, and cleanup restores the main checkout after a spotlight crash. Use when the user asks to create a worktree, work on several branches at once, give each agent its own worktree, sync or merge a worktree back to main, preview worktree changes with hot reload, or remove a worktree.
+when_to_use: create worktree, git worktree, list worktrees, sync worktree, worktree merge, remove worktree, worktree cleanup, parallel branches, parallel agents separate branches, one worktree per agent, branch isolation, spotlight preview, hot reload preview from worktree, wtr- branch
 effort: medium
-argument-hint: <branch-name>
+argument-hint: <worktree-name>
 ---
 
 # Git Worktree Management
 
-Manages git worktrees for parallel development workflows.
+Named, long-lived worktrees for parallel work on separate branches.
 
 ## Environment
 
 - git: !`which git 2>/dev/null || echo "NOT INSTALLED"`
-- Scripts: !`echo "${CLAUDE_PLUGIN_ROOT}/skills/aio-worktree"`
+- fswatch (spotlight, optional): !`which fswatch 2>/dev/null || echo "NOT INSTALLED (spotlight falls back to 1s polling)"`
 
 ## Scripts Path
 
 ```bash
-WT="${CLAUDE_PLUGIN_ROOT}/skills/aio-worktree"
+WT="${CLAUDE_PLUGIN_ROOT}/skills/aio-worktree/scripts"
 ```
 
-Set this in every shell block that calls a script. Then reference scripts as `$WT/script-name`.
+Set this in every shell block that calls a script, then call scripts as `$WT/script-name`.
 
-## Available Scripts
+| Script                         | Purpose                                                   |
+| ------------------------------ | --------------------------------------------------------- |
+| `worktree-create.sh`           | Create a `wtr-` worktree and branch                        |
+| `worktree-list.sh`             | List all worktrees with branch, HEAD and clean/dirty state |
+| `worktree-sync.sh`             | Rebase worktree onto main, then fast-forward main          |
+| `worktree-merge.sh`            | Merge commit between worktree branch and main              |
+| `worktree-spotlight.sh`        | One-way live file copy into main for hot reload            |
+| `worktree-spotlight-status.sh` | Check whether spotlight is running                         |
+| `worktree-remove.sh`           | Remove a `wtr-` worktree and its branch                    |
+| `worktree-cleanup.sh`          | Discard all changes in a checkout after a spotlight crash  |
 
-| Script                         | Purpose                              |
-| ------------------------------ | ------------------------------------ |
-| `worktree-create.sh`           | Create new worktree with branch      |
-| `worktree-list.sh`             | List all worktrees and their status  |
-| `worktree-sync.sh`             | Sync worktree ↔ main (rebase + ff)   |
-| `worktree-spotlight.sh`        | Live file sync for hot reload        |
-| `worktree-spotlight-status.sh` | Check if spotlight is running        |
-| `worktree-merge.sh`            | Merge worktree branch to/from parent |
-| `worktree-remove.sh`           | Remove worktree and delete branch    |
-| `worktree-cleanup.sh`          | Emergency cleanup after crash        |
+**Parent branch:** sync and merge always target `main`, else `master`, else origin's default branch. That branch must be checked out in some worktree (normally the main checkout).
+
+## Built-in worktrees or these scripts
+
+If the harness offers its own worktree tools (`EnterWorktree`/`ExitWorktree`, or an Agent `isolation: worktree` option), use them for throwaway per-agent isolation that should disappear afterwards. Use these scripts when the user wants named worktrees that stay around, sync into main with the same commit hashes, or a hot-reload preview through spotlight.
 
 ## Workflow
 
-### 1. Create Worktree
+### 1. Create
 
 ```bash
-WT="${CLAUDE_PLUGIN_ROOT}/skills/aio-worktree"
+WT="${CLAUDE_PLUGIN_ROOT}/skills/aio-worktree/scripts"
 $WT/worktree-create.sh <name> [source_ref]
 
-# Examples:
 $WT/worktree-create.sh feature-login          # from HEAD
-$WT/worktree-create.sh hotfix-bug main        # from main branch
-$WT/worktree-create.sh experiment abc123      # from specific commit
+$WT/worktree-create.sh hotfix-bug main        # from main
+$WT/worktree-create.sh experiment abc123      # from a commit
 
-# Creates:
-#   Folder: {repo}--wtr-{name}  (e.g., myrepo--wtr-feature-login)
-#   Branch: wtr-{name}          (e.g., wtr-feature-login)
+# Creates folder ../{repo}--wtr-{name} on branch wtr-{name}
 ```
 
-### 2. Sync (Rebase + Fast-Forward)
+Run it from the main checkout. Run from inside another worktree, the folder name is built from that worktree's folder.
 
-Sync worktree with parent branch. Both end up at the same commit with same hash.
+### 2. List
 
 ```bash
-# From within worktree directory
-$WT/worktree-sync.sh
+$WT/worktree-list.sh
 ```
 
-**How it works:**
+### 3. Sync (rebase + fast-forward)
 
-1. **Rebase** worktree onto parent (get latest from main, put your commits on top)
-2. **Fast-forward** parent to worktree (now both identical)
-
-**Result:** Both branches at same commit, same hash. No duplicates.
-
-**Example workflow:**
+Run from inside the worktree. Commit first; sync works on commits, and both the worktree and main must be clean.
 
 ```bash
-# In worktree: make changes, commit
-git add . && git commit -m "feat: new feature"
-
-# Sync with main
 $WT/worktree-sync.sh
-
-# Output:
 # Syncing: wtr-feature ↔ main
 # Status: worktree +2 commits, parent +1 commits
 # === Step 1: Rebase onto main ===
@@ -89,147 +78,81 @@ $WT/worktree-sync.sh
 # Both branches at: abc1234
 ```
 
-### 3. Spotlight (Temporary File Sync)
+1. Rebase the worktree branch onto main (main's new commits first, yours on top).
+2. Fast-forward main to the worktree branch.
 
-Preview worktree changes in main repo with hot reload. One-way sync, temporary.
+Both branches end at the same commit hash with linear history.
+
+**Rebase conflict:** the script stops. Resolve the files, `git add` them, run `git rebase --continue`, then run `$WT/worktree-sync.sh` again.
+
+### 4. Merge (merge commit instead of rebase)
+
+Use sync by default. Use merge only when the user wants a merge commit, or when the worktree branch is already pushed and must not be rebased.
 
 ```bash
-# Run in background from MAIN repo
+# From inside the worktree
+$WT/worktree-merge.sh to-parent     # merge wtr-<name> into main (in main's worktree)
+$WT/worktree-merge.sh from-parent   # merge main into wtr-<name>
+```
+
+On a conflict the script runs `git merge --abort` and exits 1, so nothing is left half-merged. Use sync, or run `git merge` by hand in the printed directory and resolve the conflict there.
+
+### 5. Spotlight (temporary hot-reload preview)
+
+Copies changed files from the worktree into the main checkout so the dev server running in main reloads. Nothing is committed.
+
+```bash
+# From the MAIN checkout, with run_in_background: true
 $WT/worktree-spotlight.sh <worktree_path> . [excludes...]
-
-# Example:
 $WT/worktree-spotlight.sh ../myrepo--wtr-feature . node_modules dist .env
+
+$WT/worktree-spotlight-status.sh .   # running / stale / not running
 ```
 
-**How it works:**
+- The main checkout must be clean before starting.
+- Stop it with `kill <PID>` (shown by the status script). On exit it restores main to a clean state.
 
-- Watches worktree for file changes
-- Copies changed files to main repo (for hot reload preview)
-- On exit: main repo restored to clean state
-- **Does NOT commit anything** - purely temporary
-
-**Important:**
-
-- Run with `run_in_background: true`
-- Main repo must be clean before starting
-
-**To stop:** Ctrl+C or `kill <PID>`. Cleanup is automatic.
-
-### 4. Remove Worktree
+### 6. Remove
 
 ```bash
-WT="${CLAUDE_PLUGIN_ROOT}/skills/aio-worktree"
-$WT/worktree-remove.sh <path_or_name>
+$WT/worktree-remove.sh <name_or_path> [--force]
 
-# Examples:
-$WT/worktree-remove.sh ../myrepo--wtr-feature  # by path
-$WT/worktree-remove.sh feature                 # by name (auto-resolves path)
+$WT/worktree-remove.sh feature                  # finds the registered *--wtr-feature worktree
+$WT/worktree-remove.sh ../myrepo--wtr-feature   # by path
 ```
 
-## Common Scenarios
+- Only registered worktrees whose folder matches `*--wtr-*` are removed. The main checkout, plain directories and other worktrees are refused.
+- Run it from outside the worktree being removed.
+- Without `--force`: refuses when the worktree has uncommitted changes, and keeps the `wtr-` branch if it has commits not merged into main (sync first).
+- `--force` discards uncommitted changes and deletes the branch even if unmerged. Get the user's confirmation before passing it.
 
-### "Multiple AI agents working in parallel"
+## Parallel agents, one worktree each
 
 ```bash
-WT="${CLAUDE_PLUGIN_ROOT}/skills/aio-worktree"
-
-# Agent A creates worktree
-$WT/worktree-create.sh agent-a-task
-
-# Agent B creates worktree
-$WT/worktree-create.sh agent-b-task
-
-# Both work and commit independently...
-
-# Agent A syncs first
-cd ../repo--wtr-agent-a-task
-$WT/worktree-sync.sh
-# main now has Agent A's commits
-
-# Agent B syncs (gets A's work + pushes B's work)
-cd ../repo--wtr-agent-b-task
-$WT/worktree-sync.sh
-# main now has both A and B's commits
-# Agent B's worktree also has A's commits
-
-# Agent A syncs again to get B's work
-cd ../repo--wtr-agent-a-task
-$WT/worktree-sync.sh
-# All three (main, worktree-a, worktree-b) now identical
+WT="${CLAUDE_PLUGIN_ROOT}/skills/aio-worktree/scripts"
+$WT/worktree-create.sh agent-frontend
+$WT/worktree-create.sh agent-backend
 ```
 
-### "I want hot reload preview while working in worktree"
+1. Give each agent the absolute path of its own worktree and tell it to commit only there.
+2. When an agent reports done, the lead runs `worktree-sync.sh` inside that worktree. Sync agents one at a time, in the order they finish.
+3. A later sync rebases onto main, so it picks up the earlier agents' commits.
+4. To bring a finished worktree level with main again, run `worktree-sync.sh` in it once more.
 
-1. Ensure main repo is clean
-2. Run spotlight: `worktree-spotlight.sh <worktree> . node_modules`
-3. Edit in worktree → changes appear in main for hot reload
-4. Stop spotlight → main restored clean
-5. Commit in worktree, then sync: `worktree-sync.sh`
+If the tasks touch disjoint files, a shared checkout is enough; use worktrees when agents might edit the same files.
 
-### "I want to work on a feature and sync with main"
+## Error recovery
 
-1. Create worktree: `worktree-create.sh feature-x`
-2. Work in worktree, commit as usual
-3. Sync anytime: `worktree-sync.sh`
-4. When done: `worktree-remove.sh feature-x`
+### Spotlight crashed and main is dirty
 
-## Error Recovery
+`worktree-cleanup.sh` discards **all** uncommitted changes and untracked files in the given checkout, including work that did not come from spotlight.
 
-### "Spotlight crashed"
+1. Show the user `git status --short` of the main checkout.
+2. After the user confirms the discard in chat, run:
 
 ```bash
-WT="${CLAUDE_PLUGIN_ROOT}/skills/aio-worktree"
-$WT/worktree-cleanup.sh .
+WT="${CLAUDE_PLUGIN_ROOT}/skills/aio-worktree/scripts"
+$WT/worktree-cleanup.sh . --yes
 ```
 
-### "Sync has conflicts"
-
-Script will stop at rebase conflict. Resolve conflicts, then:
-
-```bash
-git rebase --continue
-# Then run sync again
-$WT/worktree-sync.sh
-```
-
-## Worktrees + Agent Teams
-
-When using **Agent Teams** (experimental, requires `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`), combine worktrees with agent teams for maximum parallel safety.
-
-**Pattern: Each teammate gets their own worktree**
-
-```bash
-WT="${CLAUDE_PLUGIN_ROOT}/skills/aio-worktree"
-
-# Lead creates worktrees for each teammate
-$WT/worktree-create.sh teammate-frontend
-$WT/worktree-create.sh teammate-backend
-$WT/worktree-create.sh teammate-tests
-
-# Each teammate works in their own worktree (no file conflicts)
-# Teammate messages via SendMessage when ready to sync
-# Lead coordinates sync order to avoid conflicts
-```
-
-**Why:** Agent teams let multiple Claude instances work in parallel. Worktrees give each instance an isolated filesystem. Combined = true parallel development without merge conflicts.
-
-**Sync strategy with teams:**
-1. Teammates work and commit independently in their worktrees
-2. When a teammate finishes, they message the lead
-3. Lead runs `worktree-sync.sh` in order (first-done-first-synced)
-4. Later teammates get earlier teammates' work when they sync
-5. All worktrees converge to the same history
-
-**When NOT to combine:** If tasks are small and touch different files anyway, agent teams alone (without worktrees) work fine. Use worktrees when there's ANY risk of file overlap.
-
-## Key Points
-
-- **Naming convention:** `wtr-` prefix for easy identification
-  - Folder: `{repo}--wtr-{name}` (e.g., `myrepo--wtr-feature`)
-  - Branch: `wtr-{name}` (e.g., `wtr-feature`)
-- **Sync keeps same hash:** Rebase + fast-forward = identical commits
-- **No duplicate commits:** Unlike cherry-pick, sync keeps history clean
-- **Parallel-friendly:** Multiple worktrees can sync independently
-- **Spotlight = file-based:** Temporary file copying for preview, no commits
-- **Always commit before sync:** Sync works with commits, not uncommitted changes
-- **Spotlight fallback:** Uses polling if fswatch not installed (`brew install fswatch`)
+Without `--yes` the script prompts on a terminal; with no terminal (an agent's shell) it changes nothing and exits 2.

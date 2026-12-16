@@ -5,7 +5,8 @@ description: |
   Use when working with finite state machines (FSM), statecharts, state diagrams, or the actor model in TypeScript.
   Covers @xstate/react integration (useMachine, useActor, useSelector), parallel states, hierarchical (nested) states,
   XState migration from v4 to v5, and the full design-first workflow: state inventory, event catalog, transition table.
-when_to_use: create state machine, implement XState, design statechart, add actor, XState, statecharts, fromPromise, state machine, finite state, XState v5, createMachine, state transitions, FSM, finite state machine, actor model, state diagram, hierarchical states, parallel states, XState migration, v4 to v5, @xstate/react, useMachine, useActor, react state machine
+  Also use for state machines in Go (go-xstate) or C#/.NET (xstate-dotnet), the XState v5 ports.
+when_to_use: create state machine, implement XState, design statechart, add actor, XState, statecharts, fromPromise, state machine, finite state, XState v5, createMachine, state transitions, FSM, finite state machine, actor model, state diagram, hierarchical states, parallel states, XState migration, v4 to v5, @xstate/react, useMachine, useActor, react state machine, go-xstate, golang state machine, go statechart, xstate-dotnet, C# state machine, .NET statechart
 argument-hint: "State machine name or description"
 effort: high
 ---
@@ -16,6 +17,24 @@ effort: high
 - tsc: !`tsc --version 2>/dev/null || echo "NOT INSTALLED"`
 
 > **XState v5 ONLY.** Requires TypeScript 5.0+. Never use v4 patterns.
+
+## Go and .NET ports
+
+For a state machine in Go or C#, use these ports of XState v5:
+
+| Port | Language | Status | Start here |
+|---|---|---|---|
+| [go-xstate](https://github.com/nguyenvanduocit/go-xstate) | Go 1.26+ | Follows XState 5.33.2. Packages `xstate` (machines, actors, persistence), `store`, `graph` (test models), `scxml`. Ships 49 example ports. | `go get github.com/nguyenvanduocit/go-xstate/xstate@latest`, then the README quick start and `docs/GO_API.md` |
+| [xstate-dotnet](https://github.com/nguyenvanduocit/xstate-dotnet) | C# / .NET 8 | **Incomplete port, not an official Stately release.** CI covers only the implemented subset. | `src/XState/PORT-STATUS.md` and `CONTINUING.md` before adopting it |
+
+Carried over unchanged to either port: the design-first workflow, the planning artifacts, and Hard Rules 5–7 (no god-machine, no state-mirroring booleans, handle every invoke failure). Not carried over: the TypeScript-only parts (`setup()` type parameters, `tsc` validation, `@xstate/react`). Read the port's API docs for the equivalents instead of translating the TypeScript examples.
+
+go-xstate runs actions and observers synchronously under the actor system lock:
+- An action must not wait on a goroutine that needs the same lock.
+- Direct reciprocal calls between actors of different systems can deadlock.
+- Promise bodies run on goroutines. Copy maps or slices before changing a context value.
+
+See its `docs/ARCHITECTURE.md` for the ordering details.
 
 ## Workflow
 

@@ -1,16 +1,13 @@
 ---
 name: aio-mental-models
 description: |
-  Decision and reasoning advisor — picks 2-3 relevant mental models, walks through applying each, and synthesizes a recommendation. Use proactively when facing a hard trade-off, an ambiguous decision, or any "should we do X or Y" question where structured reasoning beats gut feeling.
-when_to_use: mental model, decision, trade-off, think through, evaluate options, structured reasoning, first principles, inversion, second-order thinking, opportunity cost, which model, problem-solving framework, help me decide, analyze options, problem solving, stuck on decision, which option, decision framework
+  Reasoning advisor for non-technical and strategic decisions — business, career, product strategy, team, and personal choices. Picks 2-3 relevant mental models (first principles, inversion, second-order thinking, opportunity cost, ...), walks through applying each, synthesizes a recommendation, and stress-tests it with a counter-model. Use when the user wants structured thinking on a hard strategic decision or names a mental model. For software architecture choices (patterns, databases, microservices vs monolith) use aio-architect-advisor; for a comparison delivered as an HTML page or ADR file use aio-html-explorer.
+when_to_use: mental model, mental models, think this through, structured reasoning, first principles, inversion, second-order thinking, opportunity cost, which mental model, problem-solving framework, strategic decision, business decision, career decision, product strategy decision, team decision, stuck on a big decision, decision framework, reason about this choice
 argument-hint: "Decision or problem to think through"
 effort: medium
 ---
 
 # Mental Models Decision Advisor
-
-> "The quality of our thinking is largely influenced by our mental models."
-> — Shane Parrish
 
 ## Workflow: How to Use This Skill
 
@@ -31,7 +28,8 @@ If the user's message already contains enough context, proceed directly to Step 
 **First, run semantic search** with the user's problem as the query to find the most relevant models. Then cross-reference with the routing table below to ensure coverage.
 
 ```bash
-npx tsx "$MM/search-models.ts" "<user's problem description>" --top 5 --json
+MM="${CLAUDE_PLUGIN_ROOT}/skills/aio-mental-models/scripts"
+bun "$MM/search-models.ts" "<user's problem description>" --top 5 --json
 ```
 
 Read the full markdown file for each top result before proceeding. Use the routing table as a secondary guide:
@@ -45,7 +43,7 @@ Read the full markdown file for each top result before proceeding. Use the routi
 | **System not working as expected**     | Feedback Loops, Bottlenecks, Emergence                                     |
 | **Starting something new**             | Activation Energy, Leverage, Critical Mass                                 |
 | **Growth/Scaling challenges**          | Compounding, Diminishing Returns, Scaling                                  |
-| **Risk assessment**                    | Margin of Safety, Fat-tailed Curves, Redundancy                            |
+| **Risk assessment**                    | Margin of Safety, Distributions, Multiplying by Zero                       |
 | **Change management**                  | Inertia, Activation Energy, Equilibrium                                    |
 | **Innovation/Disruption**              | Creative Destruction, First Principles, Niches                             |
 
@@ -94,9 +92,9 @@ Find relevant models by meaning, not just keywords. Uses pre-computed embeddings
 
 Search (dependencies auto-install on first run):
 ```bash
-npx tsx "$MM/search-models.ts" "how to think about risk and uncertainty"
-npx tsx "$MM/search-models.ts" "team dynamics and collaboration" --top 3
-npx tsx "$MM/search-models.ts" "startup growth strategy" --json
+bun "$MM/search-models.ts" "how to think about risk and uncertainty"
+bun "$MM/search-models.ts" "team dynamics and collaboration" --top 3
+bun "$MM/search-models.ts" "startup growth strategy" --json
 ```
 
 Options:
@@ -235,46 +233,3 @@ _Models for understanding value, markets, and human expression_
 | [Frame](./volume-4-economics-art/11-frame.md)                | Context shapes meaning           | Presentation          |
 | [Contrast](./volume-4-economics-art/12-contrast.md)          | Difference creates emphasis      | Design, communication |
 | [Chekhov's Gun](./volume-4-economics-art/13-chekhovs-gun.md) | Every element must serve purpose | Editing, design       |
-
----
-
-## Quick Reference Card
-
-### The Top 10 Most Useful Models
-
-1. **First Principles** - Break it down to fundamentals
-2. **Second-Order Thinking** - Think ahead: "And then what?"
-3. **Inversion** - Avoid failure instead of chasing success
-4. **Feedback Loops** - Understand cause and effect cycles
-5. **Compounding** - Small consistent actions win long-term
-6. **Margin of Safety** - Always have a buffer
-7. **Opportunity Cost** - Consider what you're giving up
-8. **Leverage** - Find maximum impact points
-9. **Hanlon's Razor** - Assume incompetence, not malice
-10. **Circle of Competence** - Know your limits
-
-### Daily Checklist
-
-Before any major decision, ask:
-
-- [ ] Am I reasoning from first principles or by analogy?
-- [ ] What are the second and third-order effects?
-- [ ] What would I do if I wanted this to fail? (Inversion)
-- [ ] What's the probability of success? What's my confidence level?
-- [ ] What am I giving up by choosing this? (Opportunity Cost)
-- [ ] Do I have adequate margin of safety?
-- [ ] Is this within my circle of competence?
-
----
-
-## Sources & Further Reading
-
-- [Farnam Street - The Great Mental Models](https://fs.blog/tgmm/)
-- [Farnam Street - Mental Models Guide](https://fs.blog/mental-models/)
-- [James Clear - Mental Models](https://jamesclear.com/mental-models)
-- [ModelThinkers](https://modelthinkers.com/)
-
----
-
-_"You only think you know, as a matter of fact. And most of your actions are based on incomplete knowledge and you really don't know what it is all about, or what the purpose of the world is, or know a great deal of other things. It is possible to live and not know."_
-— Richard Feynman

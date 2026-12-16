@@ -18,13 +18,13 @@ The underlying library is [rookiepy](https://github.com/thewh1teagle/rookiepy), 
 
 ## What the skill does
 
-**Extraction.** Pull cookies for any domain from any supported browser and print them as JSON, a `Cookie:` header string, or Netscape format (the format curl, wget, and yt-dlp understand).
+**Extraction.** Pull cookies for any domain from any supported browser and write them to an owner-only file (mode 0600) as JSON, a `Cookie:` header string, or Netscape format (the format curl, wget, and yt-dlp understand). The skill tells the agent never to print cookie values into the chat.
 
-**Request replay.** Send an HTTP request with the extracted session injected automatically — useful for testing what an authenticated page returns without leaving Claude.
+**Request replay.** Send an HTTP request with the extracted session injected automatically — useful for testing what an authenticated page returns without leaving Claude. The agent asks before any non-GET method or request body, since those act on your live account.
 
 **Doctor check.** Verify that Python, rookiepy, and the available browser loaders are all present before attempting extraction.
 
-Trigger phrases: "extract browser cookies", "reuse browser session", "export cookies", "chrome cookies", "firefox cookies", "netscape cookie jar", "authenticated request".
+Trigger phrases: "extract browser cookies", "reuse browser session", "export cookies", "chrome cookies", "firefox cookies", "netscape cookie jar", "request with my browser cookies".
 
 ## Quick example
 
@@ -44,6 +44,7 @@ curl --cookie /tmp/example.cookies https://example.com/account
 ## Requirements
 
 - Python 3
+- `jq` (optional, to list cookie names without printing values)
 - `pip3 install -U rookiepy`
 
 On macOS, Safari may require Full Disk Access for the terminal. Chromium-based browsers may trigger a keychain prompt during decryption. Treat exported cookies as secrets — do not paste them into chat or commit them to version control.

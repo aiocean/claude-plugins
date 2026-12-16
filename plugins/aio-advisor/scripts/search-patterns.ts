@@ -3,15 +3,15 @@
  * Uses HuggingFace Snowflake Arctic Embed XS (384-dim, local)
  *
  * Usage:
- *   npx tsx search-patterns.ts "how to handle service failures"
- *   npx tsx search-patterns.ts "database scaling" --top 3
- *   npx tsx search-patterns.ts "event driven" --json
+ *   bun search-patterns.ts "how to handle service failures"
+ *   bun search-patterns.ts "database scaling" --top 3
+ *   bun search-patterns.ts "event driven" --json
  */
 
-import { readFileSync } from "fs";
+import { readFileSync, existsSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
-import { execSync } from "child_process";
+import { execSync, spawnSync } from "child_process";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -54,21 +54,21 @@ function cosineSimilarity(a: number[], b: number[]): number {
   return dot / (Math.sqrt(normA) * Math.sqrt(normB));
 }
 
-async function ensureDeps() {
-  try {
-    await import("@huggingface/transformers");
-  } catch {
-    console.error("Installing dependencies (first run only)...");
-    execSync("npm install", { cwd: __dirname, stdio: "inherit" });
-  }
+function ensureDeps() {
+  if (existsSync(join(__dirname, "node_modules"))) return;
+  console.error("Installing dependencies (first run only)...");
+  execSync("bun install --silent", { cwd: __dirname, stdio: "inherit" });
+  // This bun process cannot resolve the package installed after it started; rerun it.
+  const rerun = spawnSync(process.execPath, process.argv.slice(1), { stdio: "inherit" });
+  process.exit(rerun.status ?? 1);
 }
 
 async function main() {
   const args = process.argv.slice(2);
   if (args.length === 0 || args[0] === "--help") {
-    console.log("Usage: npx tsx search-patterns.ts <query> [--top N] [--json]");
-    console.log('  npx tsx search-patterns.ts "handling failures in microservices"');
-    console.log('  npx tsx search-patterns.ts "data consistency" --top 3 --json');
+    console.log("Usage: bun search-patterns.ts <query> [--top N] [--json]");
+    console.log('  bun search-patterns.ts "handling failures in microservices"');
+    console.log('  bun search-patterns.ts "data consistency" --top 3 --json');
     process.exit(0);
   }
 
@@ -87,19 +87,19 @@ async function main() {
     }
   }
 
-  await ensureDeps();
-
-  const { pipeline } = await import("@huggingface/transformers");
-
   // Load pre-computed embeddings
   const embeddingsPath = join(__dirname, "embeddings.json");
   let embeddings: ModelEmbedding[];
   try {
     embeddings = JSON.parse(readFileSync(embeddingsPath, "utf-8"));
   } catch {
-    console.error("embeddings.json not found. Run: npx tsx build-embeddings.ts");
+    console.error("embeddings.json not found. Run: bun build-embeddings.ts");
     process.exit(1);
   }
+
+  ensureDeps();
+
+  const { pipeline } = await import("@huggingface/transformers");
 
   // Generate query embedding
   const extractor = await pipeline(
@@ -143,4 +143,7 @@ async function main() {
   }
 }
 
-main().catch(console.error);
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

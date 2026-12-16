@@ -1,42 +1,33 @@
-#!/usr/bin/env npx tsx
+#!/usr/bin/env bun
 /**
  * Semantic search across AI-agent attack vectors using pre-computed embeddings.
- * Uses snowflake-arctic-embed-xs for query embedding, cosine similarity against embeddings.json.
+ * Embeds the query with snowflake-arctic-embed-xs (with the model's retrieval query prefix),
+ * scores every article chunk in embeddings.json by cosine similarity, and ranks each
+ * article by its best-matching chunk.
  *
- * Usage: npx tsx search-vectors.ts "indirect injection via a poisoned GitHub issue"
+ * Usage: bun search-vectors.ts "indirect injection via a poisoned GitHub issue"
  * Options:
- *   --top N    Number of results (default: 5)
+ *   --top N    Number of articles (default: 5)
  *   --json     Output as JSON
  */
 
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { existsSync } from "node:fs";
-import { execSync } from "node:child_process";
+import { execSync, spawnSync } from "node:child_process";
 
 const SCRIPT_DIR = import.meta.dirname;
 const MODEL_ID = "Snowflake/snowflake-arctic-embed-xs";
+// From the model card: prefix queries (not documents) for retrieval.
+const QUERY_PREFIX = "Represent this sentence for searching relevant passages: ";
 const EMBEDDINGS_FILE = join(SCRIPT_DIR, "embeddings.json");
+const USAGE = 'Usage: bun search-vectors.ts "your query here" [--top N] [--json]';
 
-// Auto-install dependencies if missing
-const nodeModules = join(SCRIPT_DIR, "node_modules");
-if (!existsSync(nodeModules)) {
-  console.error("Installing dependencies...");
-  execSync("npm install --silent", { cwd: SCRIPT_DIR, stdio: "inherit" });
-}
-
-if (!existsSync(EMBEDDINGS_FILE)) {
-  console.error("embeddings.json not found. Build it first: npx tsx build-embeddings.ts");
-  process.exit(1);
-}
-
-const { pipeline } = await import("@huggingface/transformers");
-
-interface VectorEmbedding {
-  id: string;
+interface ChunkEmbedding {
+  file: string;
   title: string;
   volume: string;
-  file: string;
+  section: string;
   vector: number[];
 }
 
@@ -45,7 +36,13 @@ interface SearchResult {
   title: string;
   volume: string;
   file: string;
+  section: string;
   score: number;
+}
+
+function usageError(message: string): never {
+  console.error(`${message}\n${USAGE}`);
+  process.exit(1);
 }
 
 function cosineSimilarity(a: number[], b: number[]): number {
@@ -66,8 +63,10 @@ function parseArgs(args: string[]): { query: string; top: number; json: boolean 
   const queryParts: string[] = [];
 
   for (let i = 0; i < args.length; i++) {
-    if (args[i] === "--top" && args[i + 1]) {
-      top = parseInt(args[i + 1], 10);
+    if (args[i] === "--top") {
+      const n = Number(args[i + 1]);
+      if (!Number.isInteger(n) || n <= 0) usageError(`--top needs a positive integer, got "${args[i + 1] ?? ""}"`);
+      top = n;
       i++;
     } else if (args[i] === "--json") {
       json = true;
@@ -80,44 +79,54 @@ function parseArgs(args: string[]): { query: string; top: number; json: boolean 
 }
 
 async function main() {
-  const args = process.argv.slice(2);
-  const { query, top, json } = parseArgs(args);
+  const { query, top, json } = parseArgs(process.argv.slice(2));
+  if (!query) usageError("Missing query.");
 
-  if (!query) {
-    console.error('Usage: npx tsx search-vectors.ts "your query here" [--top N] [--json]');
+  if (!existsSync(EMBEDDINGS_FILE)) {
+    console.error("embeddings.json not found. Build it first: bun build-embeddings.ts");
     process.exit(1);
   }
 
-  const raw = await readFile(EMBEDDINGS_FILE, "utf-8");
-  const vectors: VectorEmbedding[] = JSON.parse(raw);
+  // Auto-install dependencies if missing, then re-run: bun resolves packages against the
+  // node_modules state at startup, so an import in this same process would still fail.
+  if (!existsSync(join(SCRIPT_DIR, "node_modules"))) {
+    console.error("Installing dependencies...");
+    execSync("bun install --silent", { cwd: SCRIPT_DIR, stdio: "inherit" });
+    const rerun = spawnSync(process.execPath, process.argv.slice(1), { stdio: "inherit" });
+    process.exit(rerun.status ?? 1);
+  }
+  const { pipeline } = await import("@huggingface/transformers");
+
+  const chunks: ChunkEmbedding[] = JSON.parse(await readFile(EMBEDDINGS_FILE, "utf-8"));
 
   const embedder = await pipeline("feature-extraction", MODEL_ID);
-  const output = await embedder(query, { pooling: "cls", normalize: true });
+  const output = await embedder(QUERY_PREFIX + query, { pooling: "cls", normalize: true });
   const queryVector = Array.from(output.data as Float32Array);
 
-  const scored = vectors.map((m) => ({
-    title: m.title,
-    volume: m.volume,
-    file: m.file,
-    score: cosineSimilarity(queryVector, m.vector),
-  }));
+  // Max-pool: an article scores as its best chunk.
+  const best = new Map<string, Omit<SearchResult, "rank">>();
+  for (const c of chunks) {
+    const score = cosineSimilarity(queryVector, c.vector);
+    const current = best.get(c.file);
+    if (!current || score > current.score) {
+      best.set(c.file, { title: c.title, volume: c.volume, file: c.file, section: c.section, score });
+    }
+  }
 
-  scored.sort((a, b) => b.score - a.score);
-  const results: SearchResult[] = scored.slice(0, top).map((s, i) => ({
-    rank: i + 1,
-    ...s,
-    score: Math.round(s.score * 10000) / 10000,
-  }));
+  const results: SearchResult[] = [...best.values()]
+    .sort((a, b) => b.score - a.score)
+    .slice(0, top)
+    .map((s, i) => ({ rank: i + 1, ...s, score: Math.round(s.score * 10000) / 10000 }));
 
   if (json) {
     console.log(JSON.stringify(results, null, 2));
-  } else {
-    console.log(`\nQuery: "${query}"\n`);
-    for (const r of results) {
-      const volLabel = r.volume.replace(/^volume-\d+-/, "").replace(/-/g, " ");
-      console.log(`  ${r.rank}. ${r.title} (${volLabel}) — score: ${r.score}`);
-    }
-    console.log(`\n${results.length} results shown. Read the full file for each: ${""}`);
+    return;
+  }
+
+  console.log(`\nQuery: "${query}"\n`);
+  for (const r of results) {
+    console.log(`  ${r.rank}. ${r.title} — score: ${r.score}`);
+    console.log(`     ${join(SCRIPT_DIR, "..", r.file)}  (best match: ${r.section})`);
   }
 }
 

@@ -1,8 +1,8 @@
 ---
 name: aio-browser-cookie
 description: |
-  Extract cookies from local browsers and export them for use in authenticated requests. Use when extracting Chrome cookies, Firefox cookies, or Safari cookies from the local browser store; reusing a browser session to replay an authenticated request; exporting a Netscape cookie jar for curl, wget, or yt-dlp cookies; making an authenticated curl request with your live browser session; or using rookiepy to read browser cookies programmatically. Also covers session replay — sending HTTP requests with the browser's own cookies injected automatically.
-when_to_use: extract browser cookies, reuse browser session, export cookies, cookie jar, rookiepy, authenticated request, chrome cookies, firefox cookies, safari cookies, netscape cookies, session replay
+  Extract cookies from local browsers and export them for use in requests made with the user's browser session. Use when extracting Chrome cookies, Firefox cookies, or Safari cookies from the local browser store; reusing a browser session to replay a request; exporting a Netscape cookie jar for curl, wget, or yt-dlp cookies; making a curl request with your live browser session; or using rookiepy to read browser cookies programmatically. Also covers session replay — sending HTTP requests with the browser's own cookies injected automatically.
+when_to_use: extract browser cookies, reuse browser session, export cookies, cookie jar, rookiepy, request with my browser cookies, authenticated request using browser session, chrome cookies, firefox cookies, safari cookies, netscape cookies, session replay
 effort: low
 argument-hint: "Domain or URL to extract cookies for"
 ---
@@ -26,6 +26,17 @@ Then run:
 python3 "$BCOOKIE/rookie_tool.py" ...
 ```
 
+## Cookie Secrecy Rules
+
+Cookie values are live credentials for the user's accounts.
+
+- Never print cookie values to stdout. Every `extract` call gets `--output <file>`; without it the script prints every value into the transcript.
+- Prefer `request` when the goal is a response: it sends the cookies without printing them.
+- To inspect what was extracted, show names and domains only:
+  `jq -r '.[] | "\(.domain)\t\(.name)"' /tmp/x.cookies.json`
+- `request` sends the user's real session. Before a non-GET `--method` or any `--data`, confirm with the user: the call acts on their live account.
+- Files written with `--output` are created owner-only (mode 0600). Delete them when the task ends.
+
 ## Quick Start
 
 ```bash
@@ -35,8 +46,11 @@ python3 "$BCOOKIE/rookie_tool.py" doctor
 # Show supported browser loaders on this machine
 python3 "$BCOOKIE/rookie_tool.py" list
 
-# Extract cookies for one browser and one domain
-python3 "$BCOOKIE/rookie_tool.py" extract --browser chrome --domain github.com
+# Extract cookies for one browser and one domain (JSON, to a file)
+python3 "$BCOOKIE/rookie_tool.py" extract \
+  --browser chrome \
+  --domain github.com \
+  --output /tmp/github.cookies.json
 
 # Export Netscape cookies for curl / yt-dlp / wget style tooling
 python3 "$BCOOKIE/rookie_tool.py" extract \
@@ -58,8 +72,8 @@ python3 "$BCOOKIE/rookie_tool.py" request \
 | --- | --- |
 | `doctor` | Check Python, platform, `rookiepy`, and available browser loaders |
 | `list` | Print supported browser loaders on the current platform |
-| `extract` | Load cookies and print/export them as `json`, `netscape`, or `header` |
-| `request` | Send an HTTP request with cookies loaded from a browser session |
+| `extract` | Load cookies and write them as `json` (default), `netscape`, or `header` to `--output` |
+| `request` | Send an HTTP request with cookies loaded from a browser session; prints the response body (`--include-headers` adds status and headers to stderr, `Set-Cookie` values redacted) |
 
 ## Source Selection
 
@@ -68,10 +82,10 @@ Use exactly one source per command:
 - `--browser chrome`
 - `--browser firefox`
 - `--browser safari`
-- `--path /path/to/Cookies --key-path /path/to/Local\ State`
+- `--path /path/to/Cookies` (add `--key-path /path/to/Local\ State` when the database needs a separate key file; `--key-path` is rejected without `--path`)
 - omit both `--browser` and `--path` to let `rookiepy.load()` scan all supported browsers
 
-Supported browser names depend on platform, but commonly include:
+Supported browser names depend on platform and the installed rookiepy version. `list` prints the authoritative set for this machine; the usual set is:
 
 - `arc`
 - `brave`
@@ -83,7 +97,6 @@ Supported browser names depend on platform, but commonly include:
 - `opera`
 - `opera-gx`
 - `vivaldi`
-- `zen`
 - `safari` on macOS
 - `internet-explorer` and `octo-browser` on Windows
 
@@ -95,7 +108,10 @@ Supported browser names depend on platform, but commonly include:
 python3 "$BCOOKIE/rookie_tool.py" extract \
   --browser chrome \
   --domain example.com \
-  --format header
+  --format header \
+  --output /tmp/example.header
+
+curl -H "Cookie: $(cat /tmp/example.header)" https://example.com/account
 ```
 
 ### Save cookies for curl
@@ -134,4 +150,4 @@ pip3 install -U rookiepy
 - Chrome session cookies can depend on a temporary browser restart done by rookie; they can expire again after the browser closes.
 - Safari cookie access on macOS may require `Full Disk Access` for the terminal app.
 - Newer Chrome versions on Windows may require admin rights for app-bound encrypted cookies.
-- Treat exported cookies as secrets. Do not paste them into chat or commit them.
+- Treat exported cookies as secrets. Do not paste them into chat or commit them (see Cookie Secrecy Rules).

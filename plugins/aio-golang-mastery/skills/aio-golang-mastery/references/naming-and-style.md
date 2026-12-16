@@ -115,7 +115,7 @@ These linters have valid use cases but trigger false-positive avalanches on idio
 
 ## 3. Production-Grade `.golangci.yml` (v2 syntax)
 
-Tested on Go 1.25, golangci-lint v2.x. Drop this in your repo root, adjust the project-specific exclusions, and your CI now enforces every rule in §1 + §2.
+Verified with `golangci-lint config verify` on golangci-lint v2.x. Drop this in your repo root, adjust the project-specific exclusions, and your CI now enforces every rule in §1 + §2.
 
 ```yaml
 version: "2"

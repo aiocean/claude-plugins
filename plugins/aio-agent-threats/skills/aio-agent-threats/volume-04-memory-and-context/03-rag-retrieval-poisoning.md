@@ -127,8 +127,8 @@ From arXiv:2402.07867. **HIGH** — verified on the abstract.
 - [[01-memory-poisoning-minja]] — poisons experiential memory instead of the RAG corpus
 - [[05-cross-session-environment-injection]] — the corpus/trajectory is poisoned via what the agent *observes*
 - [[06-misattribution-gap]] — why retrieval-poisoning failures look like model hallucination
-- [[volume-01-foundations — OWASP: Vector & Embedding Weaknesses / ASI06 crosswalk]]
-- [[volume-02-prompt-injection — indirect prompt injection]] (RAG poisoning is persistent indirect injection via the corpus)
+- [[04-owasp-and-nist-crosswalk]] — OWASP Vector & Embedding Weaknesses / ASI06 crosswalk
+- [[02-indirect-injection]] — indirect prompt injection (RAG poisoning is persistent indirect injection via the corpus)
 
 ## References
 

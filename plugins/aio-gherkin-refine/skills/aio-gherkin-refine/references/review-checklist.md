@@ -25,8 +25,7 @@ And I click "OK" in the confirmation dialog
 
 **After:**
 ```gherkin
-When I delete the account
-And I confirm the deletion
+When Alice deletes her account
 ```
 
 **Why:** UI changes break scenarios without changing behavior. Gherkin should survive a UI redesign.
@@ -89,7 +88,8 @@ Scenario: Customer completes checkout with valid payment
   And Alice's cart is empty
 
 Scenario: Customer receives confirmation email after checkout
-  Given Alice has just placed an order
+  Given Alice has 2 items in her cart
+  When Alice places her order with a valid credit card
   Then Alice receives a confirmation email within 1 minute
 ```
 
@@ -175,8 +175,9 @@ Scenario: Login with valid email uppercase
 **After:**
 ```gherkin
 Scenario Outline: Login succeeds regardless of email case
-  Given I sign in with email "<email>" and password "password123"
-  Then I am logged in
+  Given Alice is registered with email "alice@example.com"
+  When Alice signs in with email "<email>" and her correct password
+  Then Alice is signed in
 
   Examples:
     | email                |
@@ -244,10 +245,11 @@ Then I see it in my feed
 
 **After:**
 ```gherkin
+Given Steve follows Aslak
+And Matt does not follow Aslak
 When Aslak tweets a message
-And Steve follows Aslak
 Then Steve sees the message in his feed
-But Matt (who does not follow Aslak) does not see it
+But Matt does not see it
 ```
 
 **Why:** "I" is fine for single-actor features but breaks down instantly when multiple roles need to be distinguished. Named personas (Alice, Bob, Admin) make multi-role scenarios unambiguous and readable. *Source: Cucumber anti-patterns, part 2.*
@@ -276,6 +278,85 @@ Then my new balance should be $350
 
 ---
 
+### 12. Background Misuse
+
+**Smell:** Background holds context that only some scenarios need, or that some scenarios then override.
+
+**Before:**
+```gherkin
+Feature: Account Management
+
+  Background:
+    Given Alice is logged in as an admin
+    And Alice's account is suspended
+
+  Scenario: Admin deactivates a user
+    When Alice deactivates Bob's account
+    Then Bob can no longer sign in
+
+  Scenario: Suspended user cannot sign in
+    When Alice tries to sign in
+    Then Alice is told her account is suspended
+```
+
+**After:**
+```gherkin
+Feature: Account Management
+
+  Scenario: Admin deactivates a user
+    Given Alice is an admin
+    When Alice deactivates Bob's account
+    Then Bob can no longer sign in
+
+  Scenario: Suspended user cannot sign in
+    Given Alice's account is suspended
+    When Alice tries to sign in
+    Then Alice is told her account is suspended
+```
+
+**Why:** Background runs before every scenario. Context that only one scenario needs hides that scenario's real precondition and leaks contradictory state into the others ("logged in" and "suspended" at once). Inline it, or split into separate `Rule:` blocks or Features, each with its own Background.
+
+---
+
+### 13. Scenario Outline Misuse
+
+**Smell:** Each Examples row tells a different story (different action, different rule) instead of varying data for one rule — or the Outline has only 2 rows.
+
+**Before:**
+```gherkin
+Scenario Outline: User actions
+  When the user does "<action>"
+  Then "<result>" happens
+
+  Examples:
+    | action        | result           |
+    | signs in      | sees dashboard   |
+    | resets pass   | gets email       |
+    | deletes acct  | account removed  |
+```
+
+**After:**
+```gherkin
+Scenario: Registered customer signs in
+  Given Alice is a registered customer
+  When Alice signs in
+  Then Alice sees her dashboard
+
+Scenario: Customer requests a password reset
+  Given Alice is a registered customer
+  When Alice requests a password reset
+  Then Alice receives a reset email
+
+Scenario: Customer deletes her account
+  Given Alice is a registered customer
+  When Alice deletes her account
+  Then Alice can no longer sign in
+```
+
+**Why:** An Outline row is a data variation of one rule. Rows that change the action hide three rules behind one generic name, and a failing row says nothing about which rule broke. Write each as a named Scenario. Use an Outline only with 3+ rows of the same behavior.
+
+---
+
 ## Quality Gates Checklist
 
 Before marking a Feature file as ready:
@@ -291,13 +372,14 @@ Before marking a Feature file as ready:
 - [ ] Scenario Outline used only when same rule applies to multiple data sets
 - [ ] Background contains only context shared by ALL scenarios
 - [ ] No scenario exceeds 8 steps
-- [ ] All Example Mapping questions have been answered
+
+WRITE mode only (not scored — cannot be judged on pasted Gherkin): every red question card from Example Mapping is answered before the Feature is marked ready.
 
 ---
 
 ## Scoring
 
-Count passing gates out of 11:
+Count passing gates out of 11 (the scored gates above):
 - **10-11** ✅ Production-ready
 - **7-9** ⚠️ Address flagged items before implementing
 - **<7** ❌ Rewrite recommended — schedule a 3 Amigos session

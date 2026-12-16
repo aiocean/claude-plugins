@@ -103,4 +103,4 @@ When `stripMarkers: true` with `TRANSLATION_ONLY` mode:
 | Xem tiến độ tổng thể | `aio-epub-manage` |
 | Upload sách mới | `aio-epub-upload` |
 
-**Workflow**: `aio-epub-setup` → `aio-epub-upload` → `aio-epub-translate` → `aio-epub-quality` → **`aio-epub-export`**
+**Workflow**: `aio-epub-setup` → `aio-epub-upload` → `aio-epub-analyze` → `aio-epub-translate` → `aio-epub-quality` → `aio-epub-review` → **`aio-epub-export`**

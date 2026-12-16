@@ -324,3 +324,13 @@ The plugin's central design stance is directed freedom:
 - The interface returns the reader's choices to the work through an explicit export.
 
 This is why the plugin separates four genres. A report directs reading, a deck directs pacing, an explorer supports comparison, and an editor captures intent. They share a quality bar, not a page template.
+
+## Reference-routing context cost
+
+What each skill's conditional routing table saves, measured against the files on disk. Kept here rather than in the `SKILL.md` files, which an agent loads on every run; re-measure after changing a reference file.
+
+- **aio-html-deck** — Measured on a plain exec-deck request against the files on disk, 2026-08-13: 174 KB if every row fires, 116 KB with these conditions applied, of which 81 KB is the always set. The `references/data-story.md` row postdates that measurement and carries its own cost: 12 KB for a scene judged against a threshold or an event, 15 KB when consecutive scenes also move the same measure, measured 2026-08-13.
+- **aio-html-editor** — Measured on a plain feature-flag-editor request against the files on disk, 2026-08-13: 190 KB if every row fires, 114 KB with these conditions applied, of which 74 KB is the always set. The `references/data-story.md` row postdates that measurement and carries its own cost: 12 KB when the preview plots a value against a limit it is being tuned toward, measured 2026-08-13.
+- **aio-html-explorer** — Measured on a plain architecture-options request against the files on disk, 2026-08-13: 190 KB if every row fires, 118 KB with these conditions applied, of which 87 KB is the always set. The `references/data-story.md` row postdates that measurement and carries its own cost: 12 KB when an option is plotted against a threshold or a budget, 17 KB when a criterion cell also holds a rate, measured 2026-08-13.
+- **aio-html-report** — Measured on a plain incident-report request against the files on disk, 2026-08-13: 198 KB if every row fires, 112 KB with these conditions applied, of which 89 KB is the always set. The `references/data-story.md` row postdates that measurement and carries its own cost: 15 KB when a chart is judged against a threshold or an event, 21 KB when the page also holds two or more views, measured 2026-08-13.
+- **aio-html-report (tier= brief)** — Measured on the weekly-status request against the files on disk, 2026-08-13: 49,956 B, against 94,468 B for the same request at full tier — a 47% cut.

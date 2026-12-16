@@ -11,8 +11,8 @@ when_to_use: |
   code review writeup, PR explainer, incident report, postmortem, RCA, root cause writeup,
   implementation plan doc, technical explainer, research synthesis, weekly status, audit,
   "write this up", "make a report", "document the investigation", báo cáo, viết báo cáo,
-  rewrite this report, make the headings assertive, the writing sounds like AI,
-  deslop this doc, viết lại cho gọn
+  ADR for a decision already made, record why we chose X,
+  rewrite this HTML report, make the report headings assertive, the report reads like AI
 argument-hint: "subject + evidence sources"
 effort: high
 ---
@@ -23,9 +23,9 @@ A report is one page whose first screen states the answer and whose deeper layer
 
 ## Reference routing
 
-Seven rows load every time. Every other row states a condition you can answer no to — from the request text, the contract keys, the material in hand, or the validator's output. **A row whose condition does not match is a row not read**, and leaving it unread is the design. Measured on a plain incident-report request against the files on disk, 2026-08-13: 198 KB if every row fires, 112 KB with these conditions applied, of which 89 KB is the always set. The `references/data-story.md` row postdates that measurement and carries its own cost: 15 KB when a chart is judged against a threshold or an event, 21 KB when the page also holds two or more views, measured 2026-08-13. Paths are relative to `${CLAUDE_PLUGIN_ROOT}`.
+Seven rows load every time. Every other row states a condition you can answer no to — from the request text, the contract keys, the material in hand, or the validator's output. **A row whose condition does not match is a row not read**, and leaving it unread is the design. Paths are relative to `${CLAUDE_PLUGIN_ROOT}`.
 
-**A short artifact takes `tier= brief` and six rows.** Under 600 body words and outside the incident and decision-record spines — a weekly status, a standup note, a one-question explainer — read `references/base-layer.html`, `references/layout-primitives.css`, `references/voices.css`, the one voice file, the `## Pick the spine` block at the top of `skills/aio-html-report/references/report-structures.md`, and `references/copy-craft.md` §*The verdict sentence* + §*The claim heading*; add `references/captions.md` § for the evidence type when a figure or table ships. Measured on the weekly-status request against the files on disk, 2026-08-13: 49,956 B, against 94,468 B for the same request at full tier — a 47% cut, and the two files it drops whole are `references/artifact-grammar.md` and `references/evidence-and-confidence.md`, whose load-bearing halves at this size are the claim markup listed below and the constraints already inside the base layer. `${CLAUDE_PLUGIN_ROOT}/examples/weekly-status-brief.html` is the shipped one: 282 body words, 0 error 0 warn.
+**A short artifact takes `tier= brief` and six rows.** Under 600 body words and outside the incident and decision-record spines — a weekly status, a standup note, a one-question explainer — read `references/base-layer.html`, `references/layout-primitives.css`, `references/voices.css`, the one voice file, the `## Pick the spine` block at the top of `skills/aio-html-report/references/report-structures.md`, and `references/copy-craft.md` §*The verdict sentence* + §*The claim heading*; add `references/captions.md` § for the evidence type when a figure or table ships. The two files it drops whole are `references/artifact-grammar.md` and `references/evidence-and-confidence.md`, whose load-bearing halves at this size are the claim markup listed below and the constraints already inside the base layer. `${CLAUDE_PLUGIN_ROOT}/examples/weekly-status-brief.html` is the shipped one: 282 body words, 0 error 0 warn.
 
 | Open | When |
 |---|---|

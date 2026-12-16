@@ -1,6 +1,6 @@
 # Pattern catalog
 
-Run the `rg` commands against the target file(s). Every match is a lead — confirm the defect in context before editing (SKILL.md step 3). Patterns marked *(by hand)* have no reliable regex; check them while reading.
+Run the `rg` commands against the target file(s); pasted text gets written to a temp file first (SKILL.md step 2). Every match is a lead — confirm the defect in context before editing (SKILL.md step 3). Patterns marked *(by hand)* have no reliable regex; check them while reading.
 
 ## English prose
 
@@ -37,9 +37,9 @@ Tell cấu trúc giữ nguyên qua ngôn ngữ; đây là dạng tiếng Việt 
 
 | # | Tell | Detect | Fix |
 |---|------|--------|-----|
-| C1 | Narrating comment | `rg -n "// (Get|Set|Check|Create|Initialize|Loop|Return|Call|Define|Import) "` and any comment restating the line below it | Delete. Keep only comments stating what the code cannot: constraints, invariants, non-obvious why. |
-| C2 | Defensive overdose | try/catch or null-checks on trusted internal paths; `rg -n "catch.*\{\s*(console\.|// ignore|\})"` for swallowed errors | Remove checks the type system or the caller contract already guarantees. Keep real defenses: timeouts, retries, rate limits on external calls. |
-| C3 | Type bypass | `rg -n "as any|@ts-ignore|# type: ignore|\bany\b"` | Fix the type, or document why the cast is sound. |
+| C1 | Narrating comment | `rg -n "(//|#) (Get|Set|Check|Create|Initialize|Loop|Return|Call|Define|Import) "` and any comment restating the line below it | Delete. Keep only comments stating what the code cannot: constraints, invariants, non-obvious why. |
+| C2 | Defensive overdose | try/catch or null-checks on trusted internal paths; swallowed errors: `rg -n "catch.*\{\s*(console\.|// ignore|\})"` (JS/TS), `rg -nU "except[^\n]*:\s*pass\b"` (Python) | Remove checks the type system or the caller contract already guarantees. Keep real defenses: timeouts, retries, rate limits on external calls. |
+| C3 | Type bypass | `rg -n ": any\b|as any|<any>|@ts-ignore|# type: ignore"` | Fix the type, or document why the cast is sound. |
 | C4 | Generic naming | `rg -n "\b(handle|process|manage)(Data|Info|Item|Event)s?\b|\b(result|temp|data)\d?\b ="` | Name after the domain action, not the mechanics. |
 | C5 | Needless abstraction *(by hand)* | Helper with one caller, interface with one implementation, config for values that never vary | Inline it. Extract at the third occurrence. |
 | C6 | Deep nesting *(by hand)* | Arrow-shaped code | Early returns. |
@@ -47,4 +47,4 @@ Tell cấu trúc giữ nguyên qua ngôn ngữ; đây là dạng tiếng Việt 
 
 ## Verification
 
-Count hits before and after (`rg -c` per pattern). Report: fixed, intentionally kept (with reason), still failing. A clean scan is a proxy — reread the result once as a reader before calling it done.
+Count hits before and after (`rg -c` per pattern). Report per pattern: hits before → fixed → intentionally kept (with reason) → still failing (hits after). A clean scan is a proxy — reread the result once as a reader before calling it done.

@@ -1,8 +1,8 @@
 ---
 name: aio-epub-quality
 description: |
-  Generate a translation quality report and surface chapters that need re-translation. Use when the user wants to check quality, kiểm tra chất lượng bản dịch, run QA, tìm bản dịch kém, find bad translations, or decide which chapters to retranslate before exporting.
-when_to_use: check quality, kiểm tra chất lượng, quality report, báo cáo chất lượng, find bad translations, tìm bản dịch kém, translation quality, QA check, retranslate
+  Book-wide translation quality score report — mechanical detection of empty, mixed-language, too-short and untranslated items, and which chapters need re-translation. Use when the user wants a quality report for the whole book, run QA, tìm bản dịch kém, find bad translations, or decide which chapters to retranslate before exporting. For a per-chapter literary review (fluency, style, Tín/Đạt/Nhã scoring) use aio-epub-review.
+when_to_use: book quality report, báo cáo chất lượng cả sách, quality score, quality report, báo cáo chất lượng, find bad translations, tìm bản dịch kém, translation quality, QA check, retranslate
 effort: low
 argument-hint: book ID
 ---
@@ -175,4 +175,4 @@ for file_path, issues in sorted(by_file.items()):
 | Quality OK → xuất sách | `aio-epub-export` |
 | Xem tiến độ tổng thể | `aio-epub-manage` |
 
-**Workflow**: `aio-epub-setup` → `aio-epub-upload` → `aio-epub-translate` → **`aio-epub-quality`** → `aio-epub-export`
+**Workflow**: `aio-epub-setup` → `aio-epub-upload` → `aio-epub-analyze` → `aio-epub-translate` → **`aio-epub-quality`** → `aio-epub-review` → `aio-epub-export`

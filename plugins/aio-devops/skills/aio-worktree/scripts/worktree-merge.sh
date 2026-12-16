@@ -18,12 +18,11 @@ fi
 CURRENT_BRANCH=$(git branch --show-current)
 REPO_ROOT=$(git rev-parse --show-toplevel)
 
-# Find parent branch using merge-base
+# Parent branch: main, then master, then origin's default branch (same rule as worktree-sync.sh)
 find_parent_branch() {
     local current="$1"
     local main_branch
 
-    # Try to find main/master branch
     if git show-ref --verify --quiet refs/heads/main; then
         main_branch="main"
     elif git show-ref --verify --quiet refs/heads/master; then
@@ -32,44 +31,13 @@ find_parent_branch() {
         main_branch=$(git remote show origin 2>/dev/null | grep 'HEAD branch' | cut -d: -f2 | xargs)
     fi
 
-    # If current is main, no parent
+    # The parent branch has no parent
     if [ "$current" = "$main_branch" ]; then
         echo ""
         return
     fi
 
-    # Check if fully merged into main
-    local merge_base_main=$(git merge-base "$current" "$main_branch" 2>/dev/null || echo "")
-    local current_head=$(git rev-parse "$current")
-
-    if [ "$merge_base_main" = "$current_head" ]; then
-        echo "$main_branch"
-        return
-    fi
-
-    # Find closest ancestor among other branches
-    local best_parent="$main_branch"
-    local best_distance=999999
-
-    for branch in $(git for-each-ref --format='%(refname:short)' refs/heads/); do
-        [ "$branch" = "$current" ] && continue
-
-        local merge_base=$(git merge-base "$current" "$branch" 2>/dev/null || echo "")
-        [ -z "$merge_base" ] && continue
-
-        local branch_head=$(git rev-parse "$branch")
-
-        # If merge_base equals branch head, this branch is an ancestor
-        if [ "$merge_base" = "$branch_head" ]; then
-            local distance=$(git rev-list --count "$merge_base".."$current" 2>/dev/null || echo 999999)
-            if [ "$distance" -lt "$best_distance" ]; then
-                best_distance=$distance
-                best_parent=$branch
-            fi
-        fi
-    done
-
-    echo "$best_parent"
+    echo "$main_branch"
 }
 
 # Check if working directory is clean
@@ -117,8 +85,9 @@ if [ "$DIRECTION" = "to-parent" ]; then
         echo "Parent worktree updated at: $PARENT_WORKTREE"
     else
         echo ""
-        echo "Merge conflict detected. Resolve conflicts in: $PARENT_WORKTREE"
         git merge --abort
+        echo "Merge aborted due to conflicts; nothing was merged."
+        echo "Run worktree-sync.sh (rebase) instead, or merge manually in: $PARENT_WORKTREE"
         exit 1
     fi
 
@@ -133,8 +102,9 @@ elif [ "$DIRECTION" = "from-parent" ]; then
         echo "Merge successful!"
     else
         echo ""
-        echo "Merge conflict detected. Resolve conflicts manually."
         git merge --abort
+        echo "Merge aborted due to conflicts; nothing was merged."
+        echo "Merge manually: git merge $PARENT_BRANCH (in $REPO_ROOT), resolve, then commit."
         exit 1
     fi
 else

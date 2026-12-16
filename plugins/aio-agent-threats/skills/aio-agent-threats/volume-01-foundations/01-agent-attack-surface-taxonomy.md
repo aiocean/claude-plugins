@@ -92,7 +92,7 @@ The move from column 2 to column 3 is the entire thesis of this knowledge base: 
 
 ## Mitigations / Hardening
 
-Foundational posture only here; depth in vol 8 ([[volume-08-defense-hardening]]):
+Foundational posture only here; depth in vol 8 ([[06-defense-in-depth-and-frameworks]]):
 
 - **Break the lethal trifecta by design** — deny any single agent the simultaneous combination of private-data access, untrusted-content exposure, and external communication.
 - **Scope credentials per request**, bind authorization to requester + target + operation + context, not one broad standing grant.

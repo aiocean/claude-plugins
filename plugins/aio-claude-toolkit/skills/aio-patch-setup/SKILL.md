@@ -13,7 +13,7 @@ effort: medium
 
 Drop a complete, runnable patching pipeline into the target directory so the user can immediately:
 1. Edit `tools/pipeline/patches.json` (start from empty schema or copy from `patches.json.example`)
-2. Run `/aio-claude-toolkit:aio-patch-extract` to extract cli.js + natives from their installed claude
+2. Run `/aio-claude-toolkit:aio-patch-extract` to extract cli.js + natives (downloads the npm-published claude unless given a binary path or CLAUDE_VERSION)
 3. Run `/aio-claude-toolkit:aio-patch-compile` to apply patches + recompile a custom claude binary
 4. Run `/aio-claude-toolkit:aio-patch-run` to exec the patched binary
 
@@ -34,6 +34,8 @@ Drop a complete, runnable patching pipeline into the target directory so the use
 | `CLAUDE.md.example` | template for your project's CLAUDE.md | No — template |
 | `README.md.example` | template for your project's README | No — template |
 | `.aio-patch-setup` (hidden) | sync metadata (VERSION) | No — generated |
+
+**Reference patches are pinned.** `patches.json.example` and `sources/dirty_control_channel.js.example` were tested against Claude **2.1.150** (templates synced 2026-05-27; `templates/VERSION` records the pin and the plugin version at sync time). Against a newer Claude their anchors are likely to come up MISSING. To try the example as-is, extract with `CLAUDE_VERSION=2.1.150`; to use it on a current Claude, re-anchor each patch with `/aio-claude-toolkit:aio-patch-anchor` (see `docs/repatching-playbook.md`).
 
 **NOT copied** (opt-in via sibling skill): `control/` — call `/aio-claude-toolkit:aio-patch-control scaffold` to install the reference HTTP control-channel sample.
 

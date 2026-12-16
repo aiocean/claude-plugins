@@ -53,8 +53,8 @@ Vulnerability #1: GO-2026-4341
 ```
 
 **Fix strategies:**
-1. **Stdlib vulns** → Upgrade Go version: `go install golang.org/dl/go1.25.7@latest`
-2. **Dependency vulns** → `go get -u vulnerable/package@latest && go mod tidy`
+1. **Stdlib vulns** (`Found in: <pkg>@go1.x.y`) → raise the project toolchain to the `Fixed in` release: `go get toolchain@go1.25.6` (or `go get toolchain@patch` for the latest patch of the current Go), then rebuild. Installing a `golang.org/dl/goX` wrapper does not change what the project builds with.
+2. **Dependency vulns** → `go get <module>@<Fixed in version> && go mod tidy`. Avoid `-u` and `@latest`: they also upgrade unrelated transitive deps and can jump to a breaking release.
 3. **Not called** → Lower priority, but still update when convenient
 
 ### CI Integration
@@ -72,12 +72,14 @@ Vulnerability #1: GO-2026-4341
 Uber's static analyzer that detects nil pointer dereferences at compile time. Uses inter-procedural analysis to trace nil flows across function boundaries.
 
 ```bash
-# Scan entire project
-nilaway ./...
+# Scan entire project — report first-party code only (upstream-recommended)
+nilaway -include-pkgs="$(go list -m)" ./...
 
 # Scan specific package
-nilaway ./internal/auth/...
+nilaway -include-pkgs="$(go list -m)" ./internal/auth/...
 ```
+
+Without `-include-pkgs`, NilAway also reports nil flows inside third-party dependencies, which floods large projects with findings you cannot fix.
 
 ### Common Findings and Fixes
 
@@ -141,11 +143,11 @@ resp, err := client.Do(req)
 
 ## deadcode — Unreachable Function Detection
 
-Official Go team tool. Finds functions that are never called from any `main` or `init` function. More precise than `unused` linter because it analyzes the full call graph.
+Official Go team tool. Finds functions that are never called from any `main` or `init` function. It only starts from `main` packages: on a library module it exits 1 with `deadcode: no main packages`, so skip it there. More precise than `unused` linter because it analyzes the full call graph.
 
 ```bash
-# Find dead code
-deadcode ./...
+# Find dead code; -test counts calls from tests so test-only helpers are not reported
+deadcode -test ./...
 
 # Output format: file.go:line:col: unreachable func: FuncName
 ```
@@ -154,14 +156,14 @@ deadcode ./...
 
 - **Exported functions** that are truly dead → delete (check if used by external packages first)
 - **Unexported functions** that are dead → delete immediately
-- **Test helpers** may appear as dead code → ignore if only used in `_test.go`
+- **Test helpers** appear as dead code only when `-test` is omitted → re-run with `-test` before acting
 
 ### False Positives
 
-deadcode doesn't see:
-- Reflection-based calls (`reflect.ValueOf(fn).Call(...)`)
-- Plugin/RPC registration patterns where functions are passed as values
-- Functions only called from `_test.go` files
+deadcode handles func values, interface methods and reflection (per `deadcode -h`), but it does not see:
+- Callers outside the analyzed program — exported API used by other modules
+- Functions reached only through `//go:linkname` aliasing
+- Functions only called from `_test.go` files (unless run with `-test`)
 
 ## revive — Style and Convention Enforcement
 

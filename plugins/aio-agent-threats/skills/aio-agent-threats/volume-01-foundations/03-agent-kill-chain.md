@@ -44,7 +44,7 @@ In a human intrusion, stages 3-6 require the attacker to maintain access and act
 
 ### Persistence is the step that changes the economics
 
-Stages 1-4 and 6 can be one-shot. Stage 5 (memory poisoning) is what makes an agent attack *durable*: a poisoned long-term memory entry re-triggers days or weeks later, across sessions, without the attacker touching the system again. OWASP ASI06 sources stress this persistence as the distinguishing property versus ordinary prompt injection. https://vectorize.io/articles/owasp-asi06 — **MEDIUM**. Deep dive in [[volume-04-memory-and-context]].
+Stages 1-4 and 6 can be one-shot. Stage 5 (memory poisoning) is what makes an agent attack *durable*: a poisoned long-term memory entry re-triggers days or weeks later, across sessions, without the attacker touching the system again. OWASP ASI06 sources stress this persistence as the distinguishing property versus ordinary prompt injection. https://vectorize.io/articles/owasp-asi06 — **MEDIUM**. Deep dive in [[01-memory-poisoning-minja]] (vol 4).
 
 ## Attack Surface & Preconditions
 

@@ -2,13 +2,13 @@
  * Pre-compute embeddings for all architecture articles
  * Generates embeddings.json for semantic search
  *
- * Usage: npx tsx build-embeddings.ts
+ * Usage: bun build-embeddings.ts
  */
 
-import { readFileSync, writeFileSync, readdirSync, statSync } from "fs";
+import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from "fs";
 import { join, dirname, basename } from "path";
 import { fileURLToPath } from "url";
-import { execSync } from "child_process";
+import { execSync, spawnSync } from "child_process";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PLUGIN_ROOT = join(__dirname, "..");
@@ -21,13 +21,13 @@ interface ModelEmbedding {
   vector: number[];
 }
 
-async function ensureDeps() {
-  try {
-    await import("@huggingface/transformers");
-  } catch {
-    console.error("Installing dependencies (first run only)...");
-    execSync("npm install", { cwd: __dirname, stdio: "inherit" });
-  }
+function ensureDeps() {
+  if (existsSync(join(__dirname, "node_modules"))) return;
+  console.error("Installing dependencies (first run only)...");
+  execSync("bun install --silent", { cwd: __dirname, stdio: "inherit" });
+  // This bun process cannot resolve the package installed after it started; rerun it.
+  const rerun = spawnSync(process.execPath, process.argv.slice(1), { stdio: "inherit" });
+  process.exit(rerun.status ?? 1);
 }
 
 function extractTitle(content: string): string {
@@ -57,7 +57,7 @@ function extractSearchText(content: string): string {
 }
 
 async function main() {
-  await ensureDeps();
+  ensureDeps();
 
   const { pipeline } = await import("@huggingface/transformers");
 
@@ -110,4 +110,7 @@ async function main() {
   console.log(`\nDone! ${embeddings.length} articles embedded → embeddings.json`);
 }
 
-main().catch(console.error);
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

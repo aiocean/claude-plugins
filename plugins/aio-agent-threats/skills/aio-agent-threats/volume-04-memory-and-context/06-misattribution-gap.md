@@ -125,9 +125,9 @@ From arXiv:2605.22842. **HIGH** — read from the abstract page.
 - [[01-memory-poisoning-minja]] · [[02-agentpoison-rag-backdoor]] · [[03-rag-retrieval-poisoning]] — the injection mechanisms whose failures get misattributed
 - [[04-persistent-false-beliefs]] — the agent defending the laundered belief is the human-facing face of this gap
 - [[05-cross-session-environment-injection]] — the cross-session boundary the Information-Flow-Control defense guards
-- [[volume-01-foundations — OWASP Agentic Top 10 crosswalk (ASI06): why memory is its own category, not a model bug]]
-- [[volume-05-multi-agent — contagion]] (SND is distinguished from collusion; both live in multi-agent pipelines)
-- [[volume-08-defense-hardening — provenance & information-flow control]]
+- [[04-owasp-and-nist-crosswalk]] — OWASP Agentic Top 10 crosswalk (ASI06): why memory is its own category, not a model bug
+- [[01-contagious-poisoning-arcj]] — multi-agent contagion (SND is distinguished from collusion; both live in multi-agent pipelines)
+- [[05-provenance-tool-attestation-and-mcp-hardening]] — provenance & information-flow control
 
 ## References
 

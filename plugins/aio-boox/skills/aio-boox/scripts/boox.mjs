@@ -8,6 +8,7 @@
 //                auth: Cookie SyncGatewaySession=<id> from /api/1/users/syncToken
 //                per-user/per-type docs filtered by channel: <uid>-MESSAGE, <uid>-NOTE_TREE, ...
 //   - Files:     Aliyun OSS bucket onyx-cloud-us (oss-us-west-1), STS creds from /api/1/config/stss
+//                (US region verified; override with BOOX_OSS_BUCKET / BOOX_OSS_ENDPOINT for another region)
 //
 // send-book = upload + DELIVER (mirrors the web app, verified via network capture 2026-06-12):
 //   1. PUT file to OSS at key  <uid>/push/<id>.<ext>
@@ -100,11 +101,20 @@ async function sg(p, { method = 'GET', body } = {}) {
   if (!r.ok) die(`SG ${method} ${p} → ${r.status}: ${txt.slice(0, 300)}`)
   return j
 }
-// read docs in a channel via _changes (the shared bucket is too large for _all_docs)
-async function channelDocs(channel, limit = 50) {
-  const q = `/_changes?filter=sync_gateway/bychannel&channels=${encodeURIComponent(channel)}&include_docs=true&limit=${limit}&style=main_only`
-  const j = await sg(q)
-  return (j.results || []).map((r) => r.doc).filter(Boolean)
+// read ALL docs in a channel via _changes (the shared bucket is too large for _all_docs).
+// Pages with since=last_seq until a short page, so large channels are never silently truncated.
+async function channelDocs(channel, pageSize = 5000) {
+  const docs = []
+  let since = 0
+  for (;;) {
+    const q = `/_changes?filter=sync_gateway/bychannel&channels=${encodeURIComponent(channel)}&include_docs=true&limit=${pageSize}&style=main_only&since=${encodeURIComponent(since)}`
+    const j = await sg(q)
+    const results = j.results || []
+    for (const r of results) if (r.doc) docs.push(r.doc)
+    if (results.length < pageSize || j.last_seq === undefined || String(j.last_seq) === String(since)) break
+    since = j.last_seq
+  }
+  return docs
 }
 // bulk update/delete docs through the Sync Gateway (_bulk_docs). Each doc must
 // carry its current _id + _rev; set _deleted:true to tombstone, or mutated fields to update.
@@ -117,8 +127,9 @@ async function sgBulk(docs) {
 }
 
 // ---- Aliyun OSS (V1 signature, STS) ----
-const BUCKET = 'onyx-cloud-us'
-const OSS_HOST = `${BUCKET}.oss-us-west-1.aliyuncs.com`
+// Only the US bucket is verified. Another region needs its bucket + endpoint set explicitly.
+const BUCKET = process.env.BOOX_OSS_BUCKET || 'onyx-cloud-us'
+const OSS_HOST = `${BUCKET}.${process.env.BOOX_OSS_ENDPOINT || 'oss-us-west-1.aliyuncs.com'}`
 async function ossPut(key, buf, contentType, sts) {
   const date = new Date().toUTCString()
   const canonHeaders = `x-oss-security-token:${sts.SecurityToken}\n`
@@ -182,7 +193,7 @@ async function deliverDoc(doc, content) {
 
 // dedup name within the MESSAGE channel: foo.epub -> foo(1).epub
 async function uniqueName(uid, name) {
-  const docs = await channelDocs(`${uid}-MESSAGE`, 10000)
+  const docs = await channelDocs(`${uid}-MESSAGE`)
   const names = new Set(
     docs.map((d) => { try { return JSON.parse(d.content).name } catch { return null } }).filter(Boolean),
   )
@@ -256,7 +267,7 @@ async function cmdSendBook(file) {
 async function cmdRepush(match) {
   if (!match) die('usage: repush <name-substring>')
   const uid = (await me()).uid
-  const docs = await channelDocs(`${uid}-MESSAGE`, 10000)
+  const docs = await channelDocs(`${uid}-MESSAGE`)
   const hits = docs.filter((d) => {
     if (d.contentType !== 'digital_content') return false
     let c = {}; try { c = JSON.parse(d.content) } catch {}
@@ -286,7 +297,7 @@ async function cmdRepush(match) {
 
 async function cmdListPush(limit = 30) {
   const uid = (await me()).uid
-  const docs = await channelDocs(`${uid}-MESSAGE`, 10000)
+  const docs = await channelDocs(`${uid}-MESSAGE`)
   const rows = docs
     .map((d) => { let c = {}; try { c = JSON.parse(d.content) } catch {} ; return { type: d.contentType, name: c.name || c.title || d.name, ts: new Date(c.createdAt ?? d.createdAt ?? 0).getTime() || 0 } })
     .sort((a, b) => b.ts - a.ts)
@@ -297,18 +308,22 @@ async function cmdListPush(limit = 30) {
 
 // remove a pushed item by (sub)string match on its name. Mirrors removePushFile:
 // delete the Sync Gateway doc + POST /api/1/push/message/batchDelete.
-async function cmdRemove(match) {
-  if (!match) die('usage: remove <name-substring>')
+async function cmdRemove(match, { yes }) {
+  if (!match) die('usage: remove <name-substring> [--yes]')
   const uid = (await me()).uid
-  const docs = await channelDocs(`${uid}-MESSAGE`, 10000)
+  const docs = await channelDocs(`${uid}-MESSAGE`)
   const hits = docs.filter((d) => {
     let c = {}; try { c = JSON.parse(d.content) } catch {}
     return (c.name || c.title || d.name || '').includes(match)
   })
   if (!hits.length) die(`no push item matching "${match}"`)
+  const label = (d) => { try { return JSON.parse(d.content).name } catch { return d.name } }
+  console.log(`Matched ${hits.length} push item(s):`)
+  hits.forEach((d) => console.log(`  • ${label(d)}  [${d.contentType}]`))
+  if (!yes) return console.log(`\nDRY-RUN (permanent, no recycle bin): would delete ${hits.length} push item(s). Re-run with --yes.`)
   for (const d of hits) {
     await sg(`/${d._id}?rev=${d._rev}`, { method: 'DELETE' })
-    console.log(`✓ removed "${(() => { try { return JSON.parse(d.content).name } catch { return d.name } })()}" (${d._id})`)
+    console.log(`✓ removed "${label(d)}" (${d._id})`)
   }
   await api('/api/1/push/message/batchDelete', { method: 'POST', body: { ids: hits.map((d) => d._id) } })
 }
@@ -319,7 +334,7 @@ async function cmdRemove(match) {
 async function cmdRemoveBook(match, { soft, yes }) {
   if (!match) die('usage: remove-book <name-substring> [--soft] [--yes]')
   const uid = (await me()).uid
-  const docs = await channelDocs(`${uid}-READER_LIBRARY`, 5000)
+  const docs = await channelDocs(`${uid}-READER_LIBRARY`)
   const books = docs.filter((d) => d.modeType === 4 && (d.name || d.title || d.idString || '').includes(match))
   if (!books.length) die(`no book matching "${match}"`)
   const ids = new Set(books.map((b) => b.uniqueId))
@@ -341,7 +356,7 @@ async function cmdRemoveBook(match, { soft, yes }) {
 async function cmdRestoreBook(match) {
   if (!match) die('usage: restore-book <name-substring>')
   const uid = (await me()).uid
-  const docs = await channelDocs(`${uid}-READER_LIBRARY`, 5000)
+  const docs = await channelDocs(`${uid}-READER_LIBRARY`)
   const books = docs.filter((d) => d.modeType === 4 && d.status === 1 && (d.name || d.title || d.idString || '').includes(match))
   if (!books.length) die(`no recycled book matching "${match}"`)
   const ids = new Set(books.map((b) => b.uniqueId))
@@ -357,7 +372,7 @@ function isNoteTree(d) { return d.title && !d.commitId && d.modeType === undefin
 async function cmdRemoveNote(match, { soft, yes }) {
   if (!match) die('usage: remove-note <title-substring> [--soft] [--yes]')
   const uid = (await me()).uid
-  const docs = await channelDocs(`${uid}-NOTE_TREE`, 8000)
+  const docs = await channelDocs(`${uid}-NOTE_TREE`)
   const tree = docs.filter(isNoteTree)
   let hits = tree.filter((d) => d.title.includes(match))
   if (!hits.length) die(`no note/folder matching "${match}"`)
@@ -386,7 +401,7 @@ async function cmdRemoveNote(match, { soft, yes }) {
 async function cmdRestoreNote(match) {
   if (!match) die('usage: restore-note <title-substring>')
   const uid = (await me()).uid
-  const tree = (await channelDocs(`${uid}-NOTE_TREE`, 8000)).filter(isNoteTree)
+  const tree = (await channelDocs(`${uid}-NOTE_TREE`)).filter(isNoteTree)
   const hits = tree.filter((d) => d.status === 0 && d.title.includes(match))
   if (!hits.length) die(`no recycled note matching "${match}"`)
   await sgBulk(hits.map((d) => ({ ...d, status: 1, enabled: true, updatedAt: Date.now() })))
@@ -396,7 +411,7 @@ function dedupeById(arr) { const m = new Map(); for (const d of arr) m.set(d._id
 
 async function cmdGetNotes(limit = 30) {
   const uid = (await me()).uid
-  const tree = (await channelDocs(`${uid}-NOTE_TREE`, 8000)).filter(isNoteTree)
+  const tree = (await channelDocs(`${uid}-NOTE_TREE`)).filter(isNoteTree)
   const active = tree.filter((d) => d.status === 1).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
   for (const n of active.slice(0, limit))
     console.log(`${n.type === 0 ? '📁' : '📝'} ${n.title} (${new Date(n.updatedAt).toISOString().slice(0, 10)})`)
@@ -404,7 +419,7 @@ async function cmdGetNotes(limit = 30) {
 }
 async function cmdListBooks(limit = 50) {
   const uid = (await me()).uid
-  const books = (await channelDocs(`${uid}-READER_LIBRARY`, 5000)).filter((d) => d.modeType === 4 && d.status === 0)
+  const books = (await channelDocs(`${uid}-READER_LIBRARY`)).filter((d) => d.modeType === 4 && d.status === 0)
   books.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
   for (const b of books.slice(0, limit)) console.log(`📖 ${b.name || b.title}`)
   console.log(`-- ${books.length} active books in cloud Library --`)
@@ -421,13 +436,13 @@ async function main() {
     case 'repush': return cmdRepush(pos[0])
     case 'list-push': return cmdListPush(Number(pos[0]) || 30)
     case 'list-books': return cmdListBooks(Number(pos[0]) || 50)
-    case 'remove': return cmdRemove(pos[0])
+    case 'remove': return cmdRemove(pos[0], flags)
     case 'remove-book': return cmdRemoveBook(pos[0], flags)
     case 'remove-note': return cmdRemoveNote(pos[0], flags)
     case 'restore-book': return cmdRestoreBook(pos[0])
     case 'restore-note': return cmdRestoreNote(pos[0])
     case 'get-notes': return cmdGetNotes(Number(pos[0]) || 30)
-    case 'whoami': { const u = await me(); console.log(`${u.nickname} <${u.email}> uid=${u.uid} storage ${(u.storage_used / 1e6).toFixed(0)}/${(u.storage_limit / 1e9).toFixed(0)}GB`); return }
+    case 'whoami': { const u = await me(); console.log(`${u.nickname} <${u.email}> uid=${u.uid} storage ${(u.storage_used / 1e9).toFixed(2)}/${(u.storage_limit / 1e9).toFixed(0)} GB`); return }
     default:
       console.log(`boox.mjs — Onyx BOOX cloud CLI
 
@@ -435,9 +450,9 @@ async function main() {
   device                       registered devices + online status
 
   send-book <file>             upload + push a book/doc to your device(s)
-  repush <name-substr>         re-fire the device-wake for a file already on the cloud (no re-upload)
+  repush <name-substr>         re-deliver a file already on the cloud: fresh OSS url + doc revision bump (no re-upload)
   list-push [n]                items in the device Push List
-  remove <name-substr>         delete push-list item(s) — permanent (no recycle bin)
+  remove <name-substr>         delete push-list item(s). permanent (no recycle bin)
 
   list-books [n]               active books in the cloud Library
   remove-book <substr>         delete book(s).  default HARD/permanent.  --soft = recycle bin
@@ -447,7 +462,7 @@ async function main() {
   remove-note <substr>         delete note(s)/folder(s).  default HARD.  --soft = recycle bin
   restore-note <substr>        restore note(s) from recycle bin
 
-  Destructive ops dry-run by default — add --yes to execute.
+  remove / remove-book / remove-note dry-run by default — add --yes to execute.
   Book/note deletes cascade (annotations, page records). Push = no recycle bin.`)
   }
 }

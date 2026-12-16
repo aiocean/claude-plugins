@@ -7,7 +7,7 @@ description: |
   review, conference talk. A human who reads and audits at their own pace wants
   aio-html-report; a human holding options side by side wants aio-html-explorer.
 when_to_use: |
-  slides, slide deck, side deck, presentation, exec briefing, demo walkthrough,
+  slides, slide deck, pitch deck, presentation, exec briefing, demo walkthrough,
   print to pdf slides, làm slide, bài thuyết trình, trình chiếu,
   slide titles are too vague, make the titles assertive, tighten the deck copy
 argument-hint: "subject + audience + speaking time"
@@ -20,7 +20,7 @@ A deck is paced communication: the audience meets one claim at a time, at the pr
 
 ## Reference routing
 
-Six rows load every time. Every other row states a condition you can answer no to — from the request text, the beat sheet, the material in hand, or the validator's output. **A row whose condition does not match is a row not read**, and leaving it unread is the design. Measured on a plain exec-deck request against the files on disk, 2026-08-13: 174 KB if every row fires, 116 KB with these conditions applied, of which 81 KB is the always set. The `references/data-story.md` row postdates that measurement and carries its own cost: 12 KB for a scene judged against a threshold or an event, 15 KB when consecutive scenes also move the same measure, measured 2026-08-13. Paths are relative to `${CLAUDE_PLUGIN_ROOT}`.
+Six rows load every time. Every other row states a condition you can answer no to — from the request text, the beat sheet, the material in hand, or the validator's output. **A row whose condition does not match is a row not read**, and leaving it unread is the design. Paths are relative to `${CLAUDE_PLUGIN_ROOT}`.
 
 | Read | When |
 |---|---|

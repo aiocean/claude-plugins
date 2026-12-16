@@ -2,9 +2,9 @@
 name: aio-golang-mastery
 description: |
   Write, review, and lint Go code. Lint mode runs go build, go vet, golangci-lint, govulncheck, nilaway, deadcode, and race detection (race detector), then applies idiomatic fixes. Reference mode covers concurrency, error handling, generics, testing, gRPC, and production hardening. Use when asked to lint golang, run a go lint pipeline, review go code quality, do go static analysis, write idiomatic go, or apply go best practices.
-when_to_use: go code, golang, lint go, review go, go best practices, concurrency, goroutines, channels, error handling, gRPC, race condition, generics, idiomatic go, go testing, govulncheck, nilaway, deadcode, golangci-lint, go lint pipeline, go code quality, go static analysis, go review, lint golang, race detector, golangci, idiomatic golang
+when_to_use: go code, golang, lint go, review go, go best practices, go concurrency, goroutines, go channels, go error handling, go gRPC, go race condition, go generics, idiomatic go, go testing, govulncheck, nilaway, deadcode, golangci-lint, go lint pipeline, go code quality, go static analysis, go review, lint golang, race detector, golangci, idiomatic golang
 argument-hint: "[lint | review | reference] [optional path]"
-effort: high
+effort: medium
 ---
 
 # Go Mastery
@@ -13,23 +13,28 @@ effort: high
 - go: !`go version 2>/dev/null || echo "NOT INSTALLED"`
 - golangci-lint: !`golangci-lint version --short 2>/dev/null || echo "NOT INSTALLED"`
 - govulncheck: !`which govulncheck 2>/dev/null || echo "NOT INSTALLED"`
+- nilaway: !`which nilaway 2>/dev/null || echo "NOT INSTALLED"`
+- deadcode: !`which deadcode 2>/dev/null || echo "NOT INSTALLED"`
 
 ## Lint Mode (when user has Go code to review)
 
 Use this mode to systematically lint and fix a Go codebase using the full tooling chain.
 
+Arguments: `lint` (default) runs Steps 1–4. `review` runs Steps 1–2 only and reports findings without editing code. `reference` skips to Reference Mode. A path argument (e.g. `./internal/auth/...`) replaces `./...` in every command below.
+
 ### Step 1: RUN
-Execute the 7-step tooling chain in order. Capture all output:
+Execute the 7-step tooling chain in order from the module root. Capture all output:
 ```bash
-go build ./...                    # 1. Compilation errors
-go vet ./...                      # 2. Suspicious constructs
-golangci-lint run ./...           # 3. Style, bugs, performance, security
-govulncheck ./...                 # 4. Known CVEs in deps
-nilaway ./...                     # 5. Nil pointer dereference detection
-deadcode ./...                    # 6. Unreachable functions
-go test -race -count=1 ./...     # 7. Data races
+go build ./...                                # 1. Compilation errors
+go vet ./...                                  # 2. Suspicious constructs
+golangci-lint run ./...                       # 3. Style, bugs, performance, security
+govulncheck ./...                             # 4. Known CVEs in deps and stdlib
+nilaway -include-pkgs="$(go list -m)" ./...   # 5. Nil derefs, first-party code only
+deadcode -test ./...                          # 6. Unreachable functions (main packages only)
+go test -race -count=1 ./...                  # 7. Data races
 ```
-Skip any tool that is not installed (check Environment above) and note it in the report.
+- Skip any tool the Environment block shows as NOT INSTALLED and note it in the report.
+- deadcode starts from `main` packages only: on a library module (no `package main`) it fails with `deadcode: no main packages`. Skip it there and note that in the report. `-test` counts calls from tests so test-only helpers are not reported.
 
 ### Step 2: ANALYZE
 Parse all tool output and group findings:
@@ -39,15 +44,16 @@ Parse all tool output and group findings:
 | **Critical** | govulncheck, race detection | Known CVEs, data races |
 | **High** | go vet, nilaway | Nil derefs, printf mismatches, suspicious constructs |
 | **Medium** | golangci-lint | Style violations, inefficient code, unchecked errors |
-| **Low** | deadcode | Unused functions (safe to remove) |
+| **Low** | deadcode | Unreachable functions — candidates only; check for exported API used by other modules and `//go:linkname` targets before removing |
 
 ### Step 3: FIX
 For each finding, apply the idiomatic Go fix using the reference patterns below. Prioritize critical and high severity first. Common fix mappings:
 - Unchecked error -> add explicit `if err != nil` handling
 - Nil deref -> add nil guard or restructure control flow
 - Race condition -> add mutex, use atomic, or redesign with channels
-- Dead code -> remove or gate behind build tag
-- CVE -> update dependency with `go get pkg@latest`
+- Dead code -> after the checks in the severity table, remove or gate behind build tag
+- CVE in a dependency -> `go get <module>@<Fixed in version>` then `go mod tidy` (no `-u`, which also upgrades unrelated transitive deps)
+- CVE in the stdlib (`Found in: net/url@go1.x.y`) -> raise the toolchain to the fixed patch release: `go get toolchain@<Fixed in version>` (e.g. `go get toolchain@go1.25.6`; or `go get toolchain@patch` for the latest patch), then rebuild
 
 ### Step 4: VERIFY
 Re-run the full tooling chain to confirm all fixes. Repeat Step 3 for any remaining findings.
@@ -56,7 +62,7 @@ Re-run the full tooling chain to confirm all fixes. Repeat Step 3 for any remain
 
 ## Reference Mode (patterns and knowledge)
 
-Production-grade Go patterns from Google, Uber, and the Go team. Updated for Go 1.25.
+Production-grade Go patterns from Google, Uber, and the Go team, for currently supported Go releases. Version-gated features are marked inline (e.g. Go 1.23+).
 
 ## Quick Decision Table
 
@@ -149,11 +155,11 @@ func (s *Store) GetIDs() []string {
     return slices.Clone(s.ids)
 }
 
-// Use standard library (Go 1.21+)
-slices.Sort(items)
-slices.Contains(items, target)
-maps.Clone(m)
-maps.Keys(m)
+// Use standard library
+slices.Sort(items)                    // Go 1.21+
+slices.Contains(items, target)        // Go 1.21+
+maps.Clone(m)                         // Go 1.21+
+keys := slices.Collect(maps.Keys(m))  // Go 1.23+: maps.Keys returns iter.Seq[K], not a slice
 ```
 
 ## Modern Go Features
@@ -171,7 +177,7 @@ func All[K, V any](m map[K]V) iter.Seq2[K, V] {
 // Tool directives in go.mod (Go 1.24+)
 // tool (
 //     golang.org/x/tools/cmd/stringer
-//     github.com/golang/mock/mockgen
+//     go.uber.org/mock/mockgen
 // )
 
 // Typed atomics (Go 1.19+)
@@ -229,187 +235,7 @@ fmt.Errorf("Failed to connect.")  // Wrong
 fmt.Errorf("connect to db: %w", err)  // Correct
 ```
 
-## Tooling
+## Tooling and golangci-lint config
 
-```bash
-# Essential (run all before merge)
-go vet ./...                    # Compiler-level static analysis
-golangci-lint run ./...         # Comprehensive linting (50+ linters)
-go test -race ./...             # Race detection
-go test -cover -coverprofile=coverage.out ./...
-
-# Deep static analysis (run during code review)
-govulncheck ./...               # CVE vulnerability scanner (Go team official)
-nilaway ./...                   # Nil pointer dereference detection (Uber)
-deadcode ./...                  # Find unreachable functions (Go team official)
-
-# Build
-CGO_ENABLED=0 go build -o app ./cmd/server
-go build -ldflags "-X main.version=1.0.0" ./cmd/server
-
-# Module
-go mod tidy                     # Clean dependencies
-go mod verify                   # Verify checksums
-```
-
-### Code Review Checklist (tools to run)
-
-| Step | Tool | What it catches |
-|------|------|-----------------|
-| 1 | `go build ./...` | Compilation errors |
-| 2 | `go vet ./...` | Suspicious constructs, printf mismatches |
-| 3 | `golangci-lint run ./...` | Style, bugs, performance, security, naming (via `revive`) |
-| 4 | `govulncheck ./...` | Known CVEs in dependencies and stdlib |
-| 5 | `nilaway ./...` | Nil pointer panics before runtime |
-| 6 | `deadcode ./...` | Unreachable/unused functions |
-| 7 | `go test -race ./...` | Data races |
-
-See [Static Analysis reference](references/static-analysis.md) for install, config, and suppression patterns.
-See [Naming & Style](references/naming-and-style.md) for the linter-tier decision (MUST / SHOULD / AVOID), `revive` rule catalog, and a copy-pasteable production-grade config.
-
-### golangci-lint Configuration (.golangci.yml — v2 syntax, production-grade)
-
-A minimal-but-real config. The full annotated version (with exclusion blocks for `gochecknoglobals` legitimate-globals, generated proto code, ldflag build vars, Lua scripts, and tier-3 linter warnings) lives in [Naming & Style §3](references/naming-and-style.md#3-production-grade-golangciyml-v2-syntax).
-
-```yaml
-version: "2"
-
-run:
-  timeout: 5m
-  modules-download-mode: readonly
-
-linters:
-  enable:
-    # correctness
-    - errcheck
-    - govet
-    - staticcheck         # absorbs gosimple in v2
-    - unused
-    - ineffassign
-    - unconvert
-
-    # concurrency & race conditions
-    - copyloopvar         # loop variable capture safety net
-
-    # resource leaks
-    - bodyclose           # unclosed HTTP response bodies
-    - noctx               # HTTP requests without context
-
-    # security
-    - gosec
-
-    # bugs & correctness
-    - durationcheck       # time.Duration * time.Duration = wrong
-    - reassign            # mutating package-level vars
-    - wastedassign
-    - musttag             # missing struct tags
-    - protogetter         # proto getter for nil safety
-
-    # style & convention
-    - misspell
-    - gocritic
-    - revive              # ← the naming/style enforcer (see §revive below)
-
-    # globals & init hygiene (Tier 2 — needs exclusions below)
-    - gochecknoglobals
-    - gochecknoinits
-    - interfacebloat
-    - predeclared
-
-  settings:
-    errcheck:
-      check-type-assertions: true
-      check-blank: true
-
-    govet:
-      enable-all: true       # all analyzers (shadow, copylocks, loopclosure, ...)
-      disable:
-        - fieldalignment     # too noisy, micro-optimization
-
-    gosec:
-      excludes:
-        - G104               # errcheck covers
-        - G304               # file path from variable — expected in CLI
-      severity: medium
-      confidence: medium
-
-    gocritic:
-      enabled-tags: [diagnostic, performance]
-      disabled-checks: [hugeParam]
-
-    revive:
-      # 21-rule production set — names + errors + context + idioms.
-      # Each rule documented at references/naming-and-style.md §1.
-      rules:
-        # Naming
-        - {name: var-naming}
-        - {name: receiver-naming}
-        - {name: error-naming}
-        - {name: time-naming}
-        - {name: package-comments}
-        - {name: exported}
-        # Errors
-        - {name: error-return}
-        - {name: error-strings}
-        - {name: errorf}
-        # Context
-        - {name: context-as-argument}
-        - {name: context-keys-type}
-        # Imports
-        - {name: blank-imports}
-        # Control flow
-        - {name: if-return}
-        - {name: indent-error-flow}
-        - {name: superfluous-else}
-        - {name: unreachable-code}
-        - {name: empty-block}
-        # Idioms
-        - {name: increment-decrement}
-        - {name: range}
-        - {name: unexported-return}
-        - {name: defer}
-
-    musttag:
-      functions:
-        - {name: encoding/json.Marshal, tag: json}
-        - {name: encoding/json.Unmarshal, tag: json}
-
-  exclusions:
-    rules:
-      - path: _test\.go
-        linters: [errcheck, gocritic, gosec, musttag, gochecknoglobals]
-      - path: pkg/         # generated proto code
-        linters: [musttag, protogetter, revive, gochecknoglobals]
-      # gochecknoglobals — legitimate Go patterns
-      - linters: [gochecknoglobals]
-        text: "^(Version|Commit|BuildDate|BuildTime|GitSHA) is a global variable$"
-      - linters: [gochecknoglobals]
-        text: "^Err[A-Z]"   # sentinel errors
-
-# Formatters live in their own block in v2 (not inside `linters`)
-formatters:
-  enable:
-    - gofmt
-    - goimports
-
-issues:
-  max-issues-per-linter: 50
-  max-same-issues: 5
-```
-
-> **v2 canonical structure**: `linters.settings`, `linters.exclusions.rules`, and a separate top-level `formatters` block. Legacy top-level `linters-settings:` and `issues.exclude-rules:` still work at runtime but fail `golangci-lint config verify`. Use canonical form for clean CI.
-
-**Linter tier discipline** — full rationale at [Naming & Style §2](references/naming-and-style.md#2-linter-tiers--what-to-enable):
-
-- **Tier 1 MUST** (very low FP rate): `errcheck`, `govet`, `staticcheck`, `unused`, `ineffassign`, `unconvert`, `bodyclose`, `noctx`, `copyloopvar`, `durationcheck`, `reassign`, `wastedassign`, `musttag`, `protogetter`, `gosec`, `gocritic`, `misspell`, `revive`.
-- **Tier 2 SHOULD with exclusions**: `gochecknoglobals`, `gochecknoinits`, `interfacebloat`, `predeclared`.
-- **Tier 3 AVOID without strong reason**: `tagliatelle` (defaults to camelCase — fights snake_case wire formats), `varnamelen` (fights Go's "short scope short name" idiom), `wsl`, `lll`, `funlen`, `gocyclo` (use `gocognit` instead), `nlreturn`.
-
-### Migrating from v1 config
-
-If your repo still uses v1 syntax, three fixes:
-1. Remove `gosimple` (merged into `staticcheck` in v2)
-2. Move `gofmt` and `goimports` from `linters:` into a top-level `formatters:` block
-3. Replace `govet.check-shadowing: true` with `govet.enable-all: true` and disable `fieldalignment`
-
-Or run `golangci-lint migrate` for automatic translation.
+- Install, flags, output reading and suppression for each lint-chain tool: [Static Analysis](references/static-analysis.md).
+- Linter tiers (MUST / SHOULD / AVOID), the 21-rule `revive` set, a copy-pasteable production `.golangci.yml` (v2 syntax) and v1 migration: [Naming & Style §2–§3](references/naming-and-style.md#3-production-grade-golangciyml-v2-syntax). Validate any config with `golangci-lint config verify`.

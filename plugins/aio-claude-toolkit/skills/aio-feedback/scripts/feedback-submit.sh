@@ -14,9 +14,9 @@ TITLE="${2:-}"
 BODY="${3:-}"
 
 if [ -z "$TYPE" ] || [ -z "$TITLE" ] || [ -z "$BODY" ]; then
-  echo "Error: Missing required arguments"
-  echo "Usage: feedback-submit.sh <type> <title> <body>"
-  echo "  type: bug | feature | plugin-request"
+  echo "Error: Missing required arguments" >&2
+  echo "Usage: feedback-submit.sh <type> <title> <body>" >&2
+  echo "  type: bug | feature | plugin-request" >&2
   exit 1
 fi
 
@@ -41,7 +41,12 @@ case "$TYPE" in
     LABEL="enhancement"
     ;;
   plugin-request)
-    LABEL="plugin-request"
+    # The repo has no plugin-request label; tag as enhancement and mark the title.
+    LABEL="enhancement"
+    case "$TITLE" in
+      "Plugin request:"*) ;;
+      *) TITLE="Plugin request: $TITLE" ;;
+    esac
     ;;
   *)
     echo "Error: Invalid type '$TYPE'. Use: bug, feature, or plugin-request"
@@ -49,12 +54,15 @@ case "$TYPE" in
     ;;
 esac
 
-# Create the issue
-ISSUE_URL=$(gh issue create \
+# Create the issue. Surface gh's own error text on failure.
+if ! OUT=$(gh issue create \
   --repo "$REPO" \
   --title "$TITLE" \
   --body "$BODY" \
   --label "$LABEL" \
-  2>&1)
+  2>&1); then
+  echo "Error: gh issue create failed: $OUT" >&2
+  exit 1
+fi
 
-echo "$ISSUE_URL"
+echo "$OUT"

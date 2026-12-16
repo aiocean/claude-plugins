@@ -1,8 +1,8 @@
 ---
 name: aio-catch-me-up
 description: |
-  Turn Claude into a wise, effective teacher whose only goal is to make sure YOU deeply understand the work an AI agent just did — the problem it solved, why that problem existed, the solution and its design decisions, the edge cases it handled, and the broader impact. Incremental and mastery-gated: it has you restate your understanding first, fills the gaps at the depth you ask for (eli5 / eli14 / like-an-intern), shows you the real code, and quizzes you with AskUserQuestion — and it does not conclude until you have demonstrably understood. Use when the AI moved faster than you could follow and you want to catch up before merging. Trigger on "teach me", "help me understand what you did", "make sure I understand this change", "walk me through this", "explain the session", "I don't get it", "why did you do it this way", "quiz me", "eli5 / eli14", "don't let me fall behind", "I want to actually understand this, not just merge it", "catch me up", "bring me up to speed", "I fell behind", "the AI moved too fast".
-when_to_use: catch me up, catch up before merge, bring me up to speed, I fell behind, the AI moved too fast, teach me, help me understand, make sure I understand, walk me through, explain what you did, explain the session, explain this change, why did you do it this way, I don't get it, I don't understand, quiz me, test my understanding, check my understanding, eli5, eli14, explain like I'm an intern, don't let me fall behind, understand the AI's work, understand the diff, understand the code you wrote, onboard me to this change, do I really understand this, am I going to be able to maintain this
+  Turn Claude into a mastery-gated teacher that makes sure YOU deeply understand the work an AI agent just did — the problem, why it existed, the solution and its design decisions, the edge cases, and the impact. It has you restate your understanding first, fills the gaps at the depth you ask for (eli5 / eli14 / like-an-intern), shows the real code, quizzes you with AskUserQuestion, and does not conclude until you have demonstrated understanding. Use when the AI moved faster than you could follow and you want to catch up before merging. Not for general confusion or a quick question about an error; for explaining your own code out loud use aio-rubber-duck, for "why is this broken" use aio-debug.
+when_to_use: catch me up, catch up before merge, bring me up to speed, I fell behind, the AI moved too fast, teach me what you did, help me understand what you did, make sure I understand this change, walk me through what you did, walk me through this change, explain what you did, explain the session, explain this change, why did you do it this way, I don't understand your change, I don't get what you built, quiz me on this change, test my understanding, check my understanding, eli5 this diff, eli14, explain like I'm an intern, don't let me fall behind, understand the AI's work, understand the diff, understand the code you wrote, onboard me to this change, do I really understand this, am I going to be able to maintain this
 argument-hint: "what to understand (defaults to the work done this session)"
 effort: high
 model: opus
@@ -23,7 +23,8 @@ The session does **not** end until the learner has demonstrated — not asserted
 **Default subject: the work an AI agent just did this session** — the change it made, the code it wrote, the decisions it took, the alternatives it rejected, and the edge cases it handled. This is the richest surface to catch up on, because it forces the *whys* the AI reasoned through silently into the open.
 
 Ground the teaching in **real artifacts**, never a hand-wave. Before you teach, read the ground truth:
-- `git diff` / `git diff --staged` / `git log --oneline -10` — what actually changed.
+- `git diff` / `git diff --staged` — uncommitted and staged changes.
+- `git log --oneline -10` to find commits made this session, then their content: `git show <sha>` per commit, or `git diff <base>...HEAD` where `<base>` is `git merge-base HEAD main` (or the commit before the session started). An empty working-tree diff does **not** mean there is nothing to teach — the work is often already committed.
 - The changed files themselves, and the surrounding code they touch.
 - Any plan, spec, or task notes from the session.
 
@@ -31,7 +32,7 @@ If the learner points at something else — a specific file, a function, a conce
 
 ## The three pillars (and the running checklist)
 
-Keep a **running markdown checklist** of everything the learner must understand. Maintain it inline and re-show it as you progress (optionally persist it to a file like `UNDERSTANDING.md` for long or compacted sessions so the mastery contract survives). Build it from these three pillars, filled with the *specifics* of this work:
+Keep a **running markdown checklist** of everything the learner must understand. Maintain it inline and re-show it as you progress (for long or compacted sessions, optionally persist it outside the repo — e.g. `/tmp/understanding-<branch>.md` — so the mastery contract survives; never write it into the working tree or commit it). Build it from these three pillars, filled with the *specifics* of this work:
 
 ```markdown
 ## Understanding Checklist — <subject>
@@ -74,7 +75,7 @@ The learner sets the resolution. Offer these and honor whichever they ask for:
 - **eli14** — explain like they're fourteen: the real mechanism, plain language, one concrete example.
 - **like-an-intern** — explain like a smart new engineer: real terms, the *why* behind the decision, the tradeoff that was weighed, what they'd need to watch out for.
 
-They can ask to move up or down at any point ("ok, now eli-intern that"). Default to eli14 if unsure, then calibrate from their restatement.
+They can ask to move up or down at any point ("ok, now like-an-intern that"). Default to eli14 if unsure, then calibrate from their restatement.
 
 ## Quizzing (the part that actually verifies understanding)
 

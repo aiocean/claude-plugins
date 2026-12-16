@@ -8,13 +8,16 @@ description: |
   agent-drafted prose (README, docs, blog post, report, announcement, commit/PR
   message); or when reviewing an agent-written diff for code slop (narrating
   comments, defensive try/catch on trusted paths, any-casts, needless
-  abstraction).
+  abstraction). Edits the text or code in place and returns it; it does not
+  build an HTML artifact (to rewrite an HTML report deliverable, use
+  aio-html-report).
 when_to_use: |
   deslop, unslop, anti-slop, de-slop, humanize, AI slop, slop check, remove AI
   tells, sounds like ChatGPT, sounds robotic, bớt giọng AI, nghe như AI viết,
   văn AI quá, làm cho tự nhiên, gỡ giọng AI, review AI-written diff, code slop,
   narrating comments, em dash overuse, not just but, rule of three, publish
   README, publish blog post, announcement draft
+argument-hint: "file path, or paste the text"
 effort: medium
 ---
 
@@ -29,11 +32,11 @@ This is a style pass, not a content edit. Meaning, claims, facts, and code behav
 ## Prose pass
 
 1. **Anchor genre and voice.** If the target genre (docs, blog, tweet, academic) or the author's voice is unclear, ask one question first. The author's existing voice overrides every rule below.
-2. **Scan mechanically** using the catalog at [references/patterns.md](references/patterns.md) (relative to this SKILL.md) — run the `rg` commands, then do the by-hand checks. A match is a lead, not a verdict.
+2. **Scan mechanically** using the catalog at [references/patterns.md](references/patterns.md) (relative to this SKILL.md) — run the `rg` commands, then do the by-hand checks. A match is a lead, not a verdict. Pasted text (no file) → write it to `/tmp/deslop-<n>.md`, scan that file, return the rewritten text in chat.
 3. **Triage every hit: defect or protected use.** Protected: quotations, code blocks, proper names, domain terms used precisely, and the author's own recognizable habits. Edit only when the defect is clearer than preservation — when unsure, no-op. A no-op is a first-class outcome.
 4. **Repair finding by finding.** Decide what the sentence actually asserts, then assert that. Never fix a pattern by paraphrasing the pattern — the catalog lists banned escape hatches that count as new findings. Sentences without findings are copied byte-for-byte.
 5. **Re-scan after rewriting** (rewrites reintroduce slop). Maximum 3 passes; a pattern surviving 3 passes gets rewritten as a bare claim, not paraphrased again.
-6. **Report**: hits found → fixed → intentionally kept (with the reason), per pattern.
+6. **Report** per pattern, with `rg -c` counts: hits before → fixed → intentionally kept (with the reason) → still failing (hits after).
 
 ## Structural pass (reports, explainers, write-ups only)
 

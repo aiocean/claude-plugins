@@ -30,7 +30,7 @@ Ask the user what kind of feedback they want to submit:
 |------|-------|---------|
 | `bug` | bug | Something broken or not working as expected |
 | `feature` | enhancement | Improvement to an existing plugin |
-| `plugin-request` | plugin-request | Request for a new plugin to be added |
+| `plugin-request` | enhancement (title prefixed `Plugin request:`) | Request for a new plugin to be added |
 
 ### Step 2: Collect Details
 
@@ -49,13 +49,21 @@ Gather from the user:
 - What the plugin should do
 - Example use cases
 
-### Step 3: Format and Submit
+### Step 3: Draft, Redact, Get Approval
 
-Build a markdown body and submit using the script:
+The issue is posted to a **public** GitHub repository. Before submitting:
+
+1. Build the title and markdown body from the templates below.
+2. Redact anything private: absolute paths and usernames (replace with `~/...` or `<project>`), private repo or company names, code from the user's project, tokens, keys, emails, and internal URLs.
+3. Show the user the exact title and body, then ask for explicit approval with `AskUserQuestion` (options: submit as shown / edit first / cancel). Submit only on "submit".
+
+### Step 4: Submit
 
 ```bash
 bash "$SCRIPTS/feedback-submit.sh" "<type>" "<title>" "<body>"
 ```
+
+On failure the script exits non-zero and prints gh's error on stderr; show it to the user.
 
 **Bug report body template:**
 ```markdown
@@ -96,6 +104,6 @@ bash "$SCRIPTS/feedback-submit.sh" "<type>" "<title>" "<body>"
 <examples>
 ```
 
-### Step 4: Confirm
+### Step 5: Confirm
 
 The script outputs the created issue URL. Share it with the user so they can track their feedback.

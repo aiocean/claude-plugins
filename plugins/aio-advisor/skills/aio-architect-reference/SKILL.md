@@ -1,7 +1,7 @@
 ---
 name: aio-architect-reference
 description: |
-  Look up architecture patterns and concepts via semantic search — read the full article on demand, compare patterns side-by-side, or browse by volume.
+  Look up architecture patterns and concepts via semantic search — read the full article on demand, compare patterns side-by-side, or browse by volume. For a guided architecture decision (pick, apply, and stress-test patterns for a system) use aio-architect-advisor.
 when_to_use: architecture pattern, look up pattern, what is CQRS, explain circuit breaker, compare patterns, list patterns, browse architecture, DDD, bounded context, hexagonal, event sourcing, consistent hashing, saga, 2PC, resilience pattern, caching pattern, cloud design pattern, distributed system pattern, ai-native, LLM system design, RAG architecture
 argument-hint: "Pattern name or search query"
 effort: low
@@ -22,7 +22,7 @@ SA="${CLAUDE_PLUGIN_ROOT}/scripts"
 ### Search — Find patterns by meaning
 
 ```bash
-npx tsx "$SA/search-patterns.ts" "<natural language query>" --top 5 --json
+bun "$SA/search-patterns.ts" "<natural language query>" --top 5 --json
 ```
 
 Examples:
@@ -31,12 +31,12 @@ Examples:
 - `"breaking apart a legacy system"`
 - `"ensuring data consistency across services"`
 
-The search uses semantic embeddings — it understands meaning, not just keywords.
+The search uses semantic embeddings — it understands meaning, not just keywords. It installs its dependencies on first run. Each JSON result has a `file` field with the article path relative to `${CLAUDE_PLUGIN_ROOT}`.
 
 ### List — Browse the catalog
 
 ```bash
-bash "$SA/list-patterns.sh"                      # All 137 patterns by volume
+bash "$SA/list-patterns.sh"                      # All 137 patterns by volume, with file paths
 bash "$SA/list-patterns.sh" --volume 4           # Volume 4: Resilience
 bash "$SA/list-patterns.sh" --search "event"     # Keyword filter
 bash "$SA/list-patterns.sh" --count              # Quick count
@@ -44,10 +44,10 @@ bash "$SA/list-patterns.sh" --count              # Quick count
 
 ### Read — Full article
 
-After finding a pattern via search or list, read the full article:
+After finding a pattern via search or list, read the full article at the path that search (`file`) or list (`[...]`) printed:
 
 ```
-${CLAUDE_PLUGIN_ROOT}/volume-NN-name/pattern-name.md
+${CLAUDE_PLUGIN_ROOT}/volume-NN-name/NN-slug.md     # e.g. volume-03-cloud-design-patterns/07-circuit-breaker.md
 ```
 
 **Always read the full article.** These are not summaries — they are comprehensive guides with real-world examples, implementation details, and trade-off analysis.

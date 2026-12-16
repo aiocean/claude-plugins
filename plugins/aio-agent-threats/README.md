@@ -31,12 +31,16 @@ Each article follows one schema: Core Concept · Origin/First Seen · How It Wor
 ## Semantic search
 
 ```bash
-cd ~/projects/learnSecurity/knowledges/aio-agent-threats/skills/aio-agent-threats/scripts
-npx tsx build-embeddings.ts          # once, builds embeddings.json (gitignored node_modules auto-install)
-npx tsx search-vectors.ts "indirect injection via a poisoned GitHub issue" --top 6
+cd "${CLAUDE_PLUGIN_ROOT}/skills/aio-agent-threats/scripts"   # in this repo: plugins/aio-agent-threats/skills/aio-agent-threats/scripts
+bun search-vectors.ts "indirect injection via a poisoned GitHub issue" --top 6
+bun build-embeddings.ts   # only after editing articles; embeddings.json ships prebuilt
 ```
 
-Uses `snowflake-arctic-embed-xs` (384-dim, local, no API key) over a prebuilt `embeddings.json`.
+Uses `snowflake-arctic-embed-xs` (384-dim, local, no API key). `embeddings.json` holds one vector per article section (long sections split at paragraph boundaries), since the model reads at most 512 tokens; an article ranks by its best-matching section. The first run installs dependencies with `bun install` and downloads the model weights once.
+
+## Related skills
+
+- **aio-threat-models** (aio-advisor plugin) — whole-system threat modeling and framework selection (STRIDE, LINDDUN, PASTA, attack trees). This plugin covers the agent-specific attack vectors.
 
 ## Authorization
 

@@ -1,7 +1,7 @@
 ---
 name: aio-patch-extract
 description: |
-  Extract Claude Code's cli.js + native .node modules from an installed claude binary (or a binary you pass as positional arg). Output lands in dist/<arch>/. Required before aio-patch-compile. Default arch detected from host; ARCH env var overrides for cross-arch extraction.
+  Extract Claude Code's cli.js + native .node modules from a claude binary you pass as positional arg, or else from the npm-published package (latest, or CLAUDE_VERSION). It does not look up your locally installed claude. Output lands in dist/<arch>/. Required before aio-patch-compile. Default arch detected from host; ARCH env var overrides for cross-arch extraction.
 when_to_use: aio patch extract, extract claude binary, extract cli.js, carve cli.js, get cli.js, download claude source, extract native modules
 argument-hint: "[<binary-path>] (positional, pass-through to tools/extract.sh)"
 effort: medium
@@ -11,7 +11,7 @@ effort: medium
 
 ## Goal
 
-Materialize `dist/<arch>/cli.js` + `dist/<arch>/native/*.node` from an installed claude binary so subsequent `aio-patch-compile` can apply patches and recompile.
+Materialize `dist/<arch>/cli.js` + `dist/<arch>/native/*.node` from a claude binary so subsequent `aio-patch-compile` can apply patches and recompile.
 
 ## Usage
 
@@ -25,7 +25,7 @@ CLAUDE_VERSION=2.1.150 /aio-claude-toolkit:aio-patch-extract   # pin a specific 
 Argument and env precedence (`tools/extract.sh`):
 - Positional arg 1: path to a claude binary you already have
 - Otherwise: `claude-src/claude` at project root if present
-- Otherwise: download `@anthropic-ai/claude-code-<arch>` from npm (CLAUDE_VERSION env pins, default: latest)
+- Otherwise: download `@anthropic-ai/claude-code-<arch>` from npm (CLAUDE_VERSION env pins, default: latest). The installed `claude` on PATH is never used implicitly: to patch the exact version you run, pass `CLAUDE_VERSION=$(claude --version | cut -d' ' -f1)` or the binary path.
 - `ARCH` env: override host-detected platform (cross-arch). Supported: `darwin-arm64`, `darwin-amd64`, `linux-arm64`, `linux-amd64`.
 
 ## Requires

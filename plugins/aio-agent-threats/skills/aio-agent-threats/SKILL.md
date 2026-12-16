@@ -1,7 +1,7 @@
 ---
 name: aio-agent-threats
 description: |
-  AI-agent attack-vector advisor — selects the relevant manipulation/attack vectors for a target agent (LLM app, tool-calling agent, MCP server, RAG/memory agent, multi-agent system, coding agent), walks through how each is weaponized in an authorized lab, and pairs every vector with its detection + mitigation. Use when red-teaming or threat-modeling an AI agent, assessing an agent's attack surface, building an attack chain against an owned agent, reviewing an MCP/tool integration for abuse, hardening an agent against prompt injection / tool poisoning / memory poisoning / jailbreaks, or triaging an AI-agent security incident.
+  AI-agent attack-vector advisor — selects the relevant manipulation/attack vectors for a target agent (LLM app, tool-calling agent, MCP server, RAG/memory agent, multi-agent system, coding agent), walks through how each is weaponized in an authorized lab, and pairs every vector with its detection + mitigation. Use when red-teaming or threat-modeling an AI agent, assessing an agent's attack surface, building an attack chain against an owned agent, reviewing an MCP/tool integration for abuse, hardening an agent against prompt injection / tool poisoning / memory poisoning / jailbreaks, or triaging an AI-agent security incident. For whole-system threat modeling and framework selection (STRIDE, LINDDUN, PASTA, attack trees) use aio-threat-models; this skill owns the agent-specific vectors (prompt injection, tool/MCP abuse, memory poisoning, multi-agent, jailbreaks). To read one article or look up a named vector/CVE, use aio-agent-threats-reference.
 when_to_use: AI agent attack, prompt injection, indirect injection, cross-modal injection, system prompt leakage, tool poisoning, MCP security, rug pull, shadowing, excessive agency, memory poisoning, MINJA, AgentPoison, RAG poisoning, context poisoning, multi-agent attack, contagious poisoning, agent worm, Morris II, orchestrator hijack, jailbreak, Crescendo, Echo Chamber, many-shot, policy puppetry, GCG, coding agent weaponization, Nx s1ngularity, repository poisoning, data exfiltration, CamoLeak, YOLO mode, agent kill chain, red team AI agent, agent threat model, spotlighting, dual LLM, CaMeL, guardrail, agent hardening
 argument-hint: "Target agent, system, or attack/defense question"
 effort: high
@@ -11,7 +11,7 @@ effort: high
 
 > "Agents chain tool calls and act with reduced oversight — the autonomy is the exploit primitive."
 
-This skill routes an AI-agent security problem to the right attack vectors in the `aio-agent-threats` corpus (8 volumes, ~45 articles), shows how each is weaponized in an **authorized lab the operator owns**, and pairs every vector with detection + mitigation. It is attack-first but complete: offense drives the analysis, defense closes it.
+This skill routes an AI-agent security problem to the right attack vectors in the `aio-agent-threats` corpus (8 volumes, 46 articles), shows how each is weaponized in an **authorized lab the operator owns**, and pairs every vector with detection + mitigation. It is attack-first but complete: offense drives the analysis, defense closes it.
 
 ## Scope & Authorization
 
@@ -39,8 +39,7 @@ If the message already has enough context, go to Step 2.
 
 ```bash
 SCRIPTS="${CLAUDE_PLUGIN_ROOT}/skills/aio-agent-threats/scripts"
-cd "$SCRIPTS" && npx tsx search-vectors.ts "<the user's agent security problem>" --top 6 --json
-# first run only, if embeddings.json is missing: npx tsx build-embeddings.ts
+cd "$SCRIPTS" && bun search-vectors.ts "<the user's agent security problem>" --top 6 --json
 ```
 
 Read the full markdown for each top hit before proceeding. Routing table (secondary guide):
@@ -105,7 +104,7 @@ Before finishing, red-team your own analysis:
 
 ## Semantic Search Setup
 
-The search runs over a prebuilt `scripts/embeddings.json` using `snowflake-arctic-embed-xs` (local, no API key). If the file is missing, build it once: `cd "${CLAUDE_PLUGIN_ROOT}/skills/aio-agent-threats/scripts" && npx tsx build-embeddings.ts`. Dependencies auto-install on first run.
+The search runs with `bun` over the prebuilt `scripts/embeddings.json` (one vector per article section, model `snowflake-arctic-embed-xs`, local, no API key). The first run installs `@huggingface/transformers` with `bun install` and downloads the model weights from Hugging Face (network needed once, then cached). Each hit's `file` field is relative to `${CLAUDE_PLUGIN_ROOT}/skills/aio-agent-threats/`; `section` names the best-matching section. After editing any article, rebuild: `cd "${CLAUDE_PLUGIN_ROOT}/skills/aio-agent-threats/scripts" && bun build-embeddings.ts`.
 
 ## Common Mistakes
 

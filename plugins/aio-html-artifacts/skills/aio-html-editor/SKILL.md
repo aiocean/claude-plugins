@@ -9,7 +9,7 @@ description: |
 when_to_use: |
   feature flag editor, config editor, prompt tuner, ticket triage UI, annotation tool,
   parameter tuning, export json diff, công cụ chỉnh sửa, sửa cấu hình, chỉnh tham số,
-  button labels, error messages, empty state, microcopy, nhãn nút, thông báo lỗi
+  label the editor controls, write the editor export button
 argument-hint: "the data to edit + where the result goes"
 effort: medium
 ---
@@ -20,7 +20,7 @@ An editor is a disposable instrument for one dataset: it opens with the real val
 
 ## Reference routing
 
-Eight rows load every time. Every other row states a condition you can answer no to — from the request text, the contract keys, the material in hand, or the validator's output. **A row whose condition does not match is a row not read**, and leaving it unread is the design. Measured on a plain feature-flag-editor request against the files on disk, 2026-08-13: 190 KB if every row fires, 114 KB with these conditions applied, of which 74 KB is the always set. The `references/data-story.md` row postdates that measurement and carries its own cost: 12 KB when the preview plots a value against a limit it is being tuned toward, measured 2026-08-13. Paths are relative to `${CLAUDE_PLUGIN_ROOT}`.
+Eight rows load every time. Every other row states a condition you can answer no to — from the request text, the contract keys, the material in hand, or the validator's output. **A row whose condition does not match is a row not read**, and leaving it unread is the design. Paths are relative to `${CLAUDE_PLUGIN_ROOT}`.
 
 | Open | When |
 |---|---|

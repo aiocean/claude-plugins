@@ -131,12 +131,12 @@ From arXiv:2503.03704 HTML, Table 1 (mean ± SD across victim-target pairs). **H
 
 ## Related Vectors
 
-- [[volume-01-foundations — OWASP Agentic Top 10 crosswalk (ASI06 Memory & Context Poisoning)]]
-- [[volume-02-prompt-injection — indirect prompt injection]] (MINJA is the *persistence* evolution of injection; single-prompt injection lives in vol 2)
+- [[04-owasp-and-nist-crosswalk]] — OWASP Agentic Top 10 crosswalk (ASI06 Memory & Context Poisoning)
+- [[02-indirect-injection]] — indirect prompt injection (MINJA is the *persistence* evolution of injection; single-prompt injection lives in vol 2)
 - [[02-agentpoison-rag-backdoor]] — optimized-trigger backdoor variant of the same write-then-retrieve abuse
 - [[03-rag-retrieval-poisoning]] — poisoning the retrieval index rather than the experience memory
 - [[05-cross-session-environment-injection]] — environment-sourced (not query-sourced) memory poisoning
-- [[volume-05-multi-agent — contagion]] — poisoned shared memory propagating across agents
+- [[01-contagious-poisoning-arcj]] — multi-agent contagion — poisoned shared memory propagating across agents
 
 ## References
 

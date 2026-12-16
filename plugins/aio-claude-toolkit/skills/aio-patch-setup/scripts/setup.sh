@@ -97,13 +97,13 @@ cat <<EOF
 Next steps:
   1. cd $TARGET
   2. Edit tools/pipeline/patches.json (it is EMPTY — see tools/pipeline/patches.json.example for a reference)
-  3. /aio-claude-toolkit:aio-patch-extract       # extract cli.js from your installed claude
+  3. /aio-claude-toolkit:aio-patch-extract       # extract cli.js (npm latest, or pass a binary path / CLAUDE_VERSION)
   4. /aio-claude-toolkit:aio-patch-compile       # apply patches + bun build
   5. /aio-claude-toolkit:aio-patch-run [args]    # exec the patched binary
 
 Optional:
   /aio-claude-toolkit:aio-patch-control scaffold   # install HTTP control-channel reference sample
-  /aio-claude-toolkit:aio-patch-anchor find <pattern>  # find anchors in extracted cli.js
+  /aio-claude-toolkit:aio-patch-anchor navigate --find "<fragment>"  # locate a string in extracted cli.js
 
 Reference sync info: cat $TARGET/.aio-patch-setup
 EOF

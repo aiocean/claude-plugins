@@ -1,16 +1,13 @@
 ---
 name: aio-uiux
 description: |
-  Web UI design and review advisor — applies UX psychology, interaction patterns, WCAG accessibility, and modern CSS to design new interfaces or critique existing ones. Use proactively when reviewing any frontend UI, scaffolding new components, or deciding layout/color/typography trade-offs.
-when_to_use: UI, UX, design, layout, color, typography, animation, accessibility, a11y, design system, responsive, dark mode, WCAG, visual hierarchy, micro-interaction, loading state, design tokens, web design, CSS, component design, interaction patterns
+  Web UI design and review advisor — applies UX psychology, interaction patterns, WCAG accessibility, and modern CSS to design new interfaces or critique existing ones, backed by a 109-topic reference library with local semantic search. Use when the user asks to review this UI, give a UX critique, improve how a page or component looks, find why something looks off, pick a color palette or type scale, fix spacing or visual hierarchy, check WCAG contrast or keyboard access, design loading/empty/error states, or set up design tokens. For SaaS dashboards, KPI cards and chart selection use aio-dashboard-design; to apply a neobrutalism look use aio-neobrutalism. Not for CSS bugs or build errors with no design question.
+when_to_use: review this UI, UX critique, UX review, improve the UI, make this look better, why does this look off, design feedback, visual hierarchy, choose a color palette, color contrast, WCAG contrast, accessibility audit, a11y review, keyboard navigation, type scale, font pairing, spacing system, layout feels cramped, design tokens, dark mode theming, micro-interaction, loading state, empty state, form UX, responsive design review, touch targets, UX writing, microcopy
 effort: medium
 argument-hint: "Component, page, or design challenge"
 ---
 
 # UI/UX Design Advisor
-
-> "Design is not just what it looks like and feels like. Design is how it works."
-> — Steve Jobs
 
 ## Workflow: How to Use This Skill
 
@@ -33,10 +30,10 @@ If the user's message already contains enough context, proceed directly to Step 
 
 ```bash
 UX="${CLAUDE_PLUGIN_ROOT}/skills/aio-uiux/scripts"
-npx tsx "$UX/search-uiux.ts" "<user's design challenge>" --top 5 --json
+bun "$UX/search-uiux.ts" "<user's design challenge>" --top 5 --json
 ```
 
-Read the full markdown file for each top result before proceeding. Then cross-reference with the routing table:
+Each result's `file` is an absolute path to the reference markdown. Read the full file for each top result before proceeding. Then cross-reference with the routing table:
 
 | Design Challenge | Start With |
 |---|---|
@@ -108,12 +105,12 @@ $UX/list-topics.sh --count                   # Quick count
 
 ### Semantic Search
 
-Find relevant topics by meaning, not just keywords. Uses pre-computed embeddings (snowflake-arctic-embed-xs, 384-dim, runs locally).
+Find relevant topics by meaning, not just keywords. Uses pre-computed embeddings (snowflake-arctic-embed-xs, 384-dim, runs locally). Needs `bun`; the first run installs `@huggingface/transformers` into the scripts directory and downloads the model (~90 MB), later runs are offline.
 
 ```bash
-npx tsx "$UX/search-uiux.ts" "how to design accessible forms"
-npx tsx "$UX/search-uiux.ts" "dark mode color palette" --top 3
-npx tsx "$UX/search-uiux.ts" "button component best practices" --json
+bun "$UX/search-uiux.ts" "how to design accessible forms"
+bun "$UX/search-uiux.ts" "dark mode color palette" --top 3
+bun "$UX/search-uiux.ts" "button component best practices" --json
 ```
 
 Options:
@@ -407,8 +404,3 @@ Before shipping any UI, verify:
 - [Don't Make Me Think](https://sensible.com/dont-make-me-think/) — Steve Krug
 - [The Design of Everyday Things](https://www.nngroup.com/) — Don Norman
 - [100 Things Every Designer Needs to Know About People](https://www.susanweinschenk.com/) — Susan Weinschenk
-
----
-
-_"Good design is obvious. Great design is transparent."_
-— Joe Sparano

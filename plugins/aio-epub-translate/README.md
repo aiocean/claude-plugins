@@ -81,9 +81,9 @@ Translation principles built into the skill:
 
 ### aio-epub-quality
 
-> "check quality", "kiem tra chat luong", "find bad translations"
+> "book quality report", "quality score", "find bad translations"
 
-Mechanical quality analysis across a chapter or the entire book. Detects:
+Book-wide mechanical quality report (or a single chapter). Detects:
 
 | Issue | Detection |
 |-------|-----------|
@@ -99,17 +99,17 @@ Returns a quality score (0-100%) and can automatically re-translate flagged item
 
 > "review translation", "danh gia ban dich", "consistency check", "literary review"
 
-Deep literary review — evaluates translation quality beyond mechanical checks. Reads original and translated text side by side and scores against five criteria: Tin/Accuracy (35%), Dat/Fluency (25%), Nha/Style (20%), consistency (12%), cultural fit (8%). Fixes issues directly via `EditTranslation` (single item) or `BulkEditTranslation` (cross-chapter). Uses `SearchTranslations` to find every occurrence of a term across the whole book and fix inconsistencies in one pass.
+Deep literary review — evaluates translation quality beyond mechanical checks. Reads original and translated text side by side and scores against five criteria: Tin/Accuracy (35%), Dat/Fluency (25%), Nha/Style (20%), cultural fit (12%), consistency (8%). Fixes issues directly via `EditTranslation` (single item) or `BulkEditTranslation` (cross-chapter). Uses `SearchTranslations` to find a term across the whole book, filters the hits by context, and shows a before/after list for your confirmation before any bulk edit.
 
-**Distinct from aio-epub-quality**: quality checks mechanical signals; review reads the prose and judges literary craft.
+**Distinct from aio-epub-quality**: quality gives a book-wide mechanical score report; review reads the prose of a chapter and judges literary craft.
 
 ### aio-epub-vn-style
 
 > "dich sao cho hay", "phong cach dich", "translation style guide", "Tin Dat Nha"
 
-A standalone reference library for Vietnamese literary translation. Ten reference files covering sentence structure, word choice (including the full 8-cell pronoun table), rhythm and voice, common errors, genre strategies (self-help, fiction, science, philosophy, children's, historical), advanced techniques (compensation, metaphor, humor, wordplay), Vietnamese linguistics (classifiers, modal particles, onomatopoeia), structure conversion tables, and a full MQM/ATA quality rubric.
+A standalone reference library for Vietnamese literary translation. Sixteen reference files covering translation principles, sentence structure, word choice (including the full 8-cell pronoun table), rhythm and voice, common errors, genre strategies (self-help, fiction, science, philosophy, children's, historical), advanced techniques (compensation, metaphor, humor, wordplay), Vietnamese linguistics (classifiers, modal particles, onomatopoeia), aspect and motion verbs, cultural concepts, poetry in prose, prosody and tonal patterns, untranslatable emotions, Vietnamese literary history, structure conversion tables, and a full MQM/ATA quality rubric.
 
-Use standalone to look up a translation question, or as a prerequisite: `aio-epub-translate` and `aio-epub-review` both require loading these references before any translation work begins.
+Use standalone to look up a translation question, or as a prerequisite: `aio-epub-translate`, `aio-epub-quality` and `aio-epub-review` load these references before any translation work begins.
 
 ### aio-epub-manage
 
@@ -125,7 +125,7 @@ The hub skill for book management:
 - View LLM usage stats and cost per book
 - Fork a book to create a personal translation without affecting the source
 - Publish or unpublish a book to the community library
-- Reset a chapter (clears translations and markings) or remark a chapter (clears translations, keeps markings)
+- Reset a book or chapter (clears translations and markings), remark a chapter (clears translations, keeps markings), or delete a book — each destructive operation shows what will be lost, suggests a fork as backup, and runs only after you confirm
 
 ### aio-epub-export
 
@@ -142,7 +142,7 @@ Export translated books in two formats:
 
 ## API
 
-The plugin communicates with the translation server via ConnectRPC (JSON over HTTP POST). All calls use Python — not bash curl — because Vietnamese Unicode escaping is unreliable in shell.
+The plugin communicates with the translation server via ConnectRPC: unary calls are JSON over HTTP POST, and the server-streaming calls (`ListBooks`, `UploadEpub`, `PrepareBook`, `ResetBook`) use Connect streaming envelopes (`application/connect+json`). All calls use Python — not bash curl — because Vietnamese Unicode escaping is unreliable in shell.
 
 | Endpoint | Purpose |
 |----------|---------|
@@ -191,4 +191,4 @@ You: export as vietnamese-only epub
 
 - Claude Code with plugin support
 - A license key from [read.aiocean.io](https://read.aiocean.io)
-- `AIO_EPUB_API_KEY` environment variable set with your license key
+- `AIO_EPUB_API_KEY` environment variable set with your license key (shell profile or the `env` block of `~/.claude/settings.json`; the snippets do not read `.env` files)

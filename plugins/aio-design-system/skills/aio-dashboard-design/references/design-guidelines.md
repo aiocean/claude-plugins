@@ -125,7 +125,7 @@ Plausible pattern. Hỗ trợ keyboard: Tab focus, Enter để swap. Giảm cogn
 - Gauge / dial / speedometer
 - Radar / spider (trừ use case rất hẹp cho profile comparison)
 - Rainbow colormap
-- Pie >3 slice
+- Pie hoặc donut >3 slice
 - **Dual-axis** (trừ 3 exception ở §3.5.6)
 
 ---
@@ -137,7 +137,7 @@ Plausible pattern. Hỗ trợ keyboard: Tab focus, Enter để swap. Giảm cogn
 ```
 color.chart.brand              ← default single series
 color.chart.neutral            ← de-emphasized / past period
-color.chart.categorical.1..8   ← Okabe-Ito sequence, apply theo thứ tự
+color.chart.categorical.1..8   ← Okabe-Ito sequence, apply theo thứ tự (tối đa 6 / chart, Rule 3.5.2)
 color.chart.sequential.blue    ← Viridis / single-hue ramp 10 step
 color.chart.diverging.rdbu     ← RdBu 11 step (ColorBrewer)
 color.chart.success/.warning/.danger/.info ← alert palette semantic
@@ -406,9 +406,9 @@ Reject PR nếu có bất kỳ điểm nào:
 1. Bar / column / area chart với y-axis không start từ 0
 2. Dual-axis chart không thuộc 3 exception đã whitelist
 3. 3D bất kỳ (pie, bar, area, surface)
-4. Pie >3 slice hoặc donut >5 slice
+4. Pie hoặc donut >3 slice
 5. Gauge / dial / speedometer
-6. ≥8 color categorical trong một chart
+6. >6 color categorical trong một chart
 7. Rainbow colormap cho sequential data
 8. Red/green một mình không glyph + label
 9. KPI card không có comparator phrase

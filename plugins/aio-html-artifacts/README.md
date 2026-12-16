@@ -15,9 +15,9 @@ Route on what the human does next with the artifact. That is observable; "it is 
 
 | The human next… | Skill | Shape of the output | Typical requests |
 |---|---|---|---|
-| reads it, checks the reasoning, files it | `aio-html-report` | one scrolling page: verdict first, then claim → evidence → consequence, layered detail | code review writeup, incident report, RCA, implementation plan, explainer, research synthesis, audit, status |
+| reads it, checks the reasoning, files it | `aio-html-report` | one scrolling page: verdict first, then claim → evidence → consequence, layered detail | code review writeup, incident report, RCA, implementation plan, explainer, research synthesis, audit, status, ADR for a decision already made |
 | sits in front of people and talks | `aio-html-deck` | scenes, one claim each, keyboard and touch navigation, speaker notes, print at 16:9 | exec briefing, technical walkthrough, proposal, demo |
-| picks one option and records why | `aio-html-explorer` | alternatives aligned on shared criteria, assumptions and falsifiers exposed, recommendation at the end | architecture alternatives, vendor selection, tradeoff matrix, ADR, scenario planning |
+| picks one option and records why | `aio-html-explorer` | alternatives aligned on shared criteria, assumptions and falsifiers exposed, recommendation at the end | architecture alternatives page, vendor selection, tradeoff matrix, ADR for an open decision, scenario planning |
 | changes values and hands them back | `aio-html-editor` | domain-constrained controls, live preview, change tracking against an initial snapshot, deterministic export | feature flags, config editing, prompt tuning, triage, annotation, parameter sweeps |
 
 Two shapes sit one request apart: a comparison whose answer is already known is a report with a comparison section, and an editor whose values are never exported is a report with sliders. Pick the row whose first column matches the next human action; the rest of the page follows from it.

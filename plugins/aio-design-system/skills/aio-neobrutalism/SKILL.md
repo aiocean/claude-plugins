@@ -1,8 +1,8 @@
 ---
 name: aio-neobrutalism
 description: |
-  Apply neobrutalism design to a web project — detects tech stack, generates CSS tokens, and transforms existing UI components.
-when_to_use: apply neobrutalism, create brutalist design, add bold borders, use hard shadows, neobrutalism, brutalist, high-contrast, CSS tokens, design system, thick borders, flat colors, retro UI
+  Apply the neobrutalism visual style to a web project — detects the tech stack, generates neobrutalism tokens (Tailwind v4, Tailwind v3, plain CSS or CSS-in-JS), ships ready-made shadcn-vue/reka-ui components, and transforms existing UI components to thick black borders, hard shadows and flat vibrant colors. Use only when the user wants the neobrutalism / neo-brutalist / brutalist look. For general UI/UX review or design-system advice use aio-uiux; for dashboards and charts use aio-dashboard-design.
+when_to_use: apply neobrutalism, neobrutalism, neo-brutalism, neo-brutalist look, brutalist design, brutalist UI, make it look brutalist, hard shadows, thick black borders, Gumroad-style UI, neobrutalism components, neobrutalism shadcn-vue
 argument-hint: "Project path or component to transform"
 effort: medium
 ---
@@ -23,17 +23,24 @@ ls package.json tsconfig.json vite.config.* next.config.* nuxt.config.* tailwind
 Identify:
 - **Framework**: React, Vue, Svelte, Next.js, Nuxt, Astro, plain HTML
 - **Styling**: Tailwind CSS, CSS Modules, styled-components, Sass/Less, plain CSS
+- **Tailwind major version**: read `tailwindcss` in package.json. v4 = `^4` (CSS-first, `@import "tailwindcss"`, usually no `tailwind.config.*`); v3 = `^3` with a `tailwind.config.*` file
 - **Component library**: shadcn/ui, Radix, MUI, Vuetify, or none
 - **Entry points**: main CSS file, layout files, global styles location
 
 ### Phase 2: GENERATE — Create CSS Tokens and Base Styles
 
-Based on detected stack, generate the appropriate token format:
+Plugin files live under:
 
-- **Tailwind**: Extend `theme` in tailwind config with neobrutalism tokens (borders, shadows, colors)
-- **CSS Variables**: Generate `:root` block with all design tokens
-- **styled-components/CSS-in-JS**: Generate a theme object
-- **Plain CSS**: Copy [code/base.css](code/base.css) directly
+```bash
+NB="${CLAUDE_PLUGIN_ROOT}/skills/aio-neobrutalism"
+```
+
+`$NB/code/base.css` is a **Tailwind v4** stylesheet (`@import "tailwindcss"`, `@import "tw-animate-css"`, `@theme inline`). It only works in a Tailwind v4 build. Pick the path that matches the detected stack:
+
+- **Tailwind v4**: copy `$NB/code/base.css` into the project's main CSS (or import it from there), install `tw-animate-css` (`bun add tw-animate-css` / the project's package manager), and add the fonts below.
+- **Tailwind v3**: do NOT copy base.css. Put the `:root` color block from [references/css-variables.md](references/css-variables.md) in the global CSS, then map tokens in `tailwind.config.*` under `theme.extend`: `colors` → `var(--main)`, `var(--background)`, `var(--border)`…; `boxShadow.shadow` → `4px 4px 0 0 var(--border)`; `borderRadius.base` → `0px`; `fontFamily` → Public Sans / Bricolage Grotesque.
+- **Plain CSS / CSS Modules / Sass / Less**: do NOT copy base.css. Write a `:root` block with every token from [references/css-variables.md](references/css-variables.md) (colors, `--shadow`, radius, font weights, font families). The `body` / heading / `::selection` rules in base.css's `@layer base` block are plain CSS and can be copied. Use the variables directly in component styles.
+- **styled-components / CSS-in-JS**: generate a theme object with the same token values as references/css-variables.md.
 
 Always include the neobrutalism fonts:
 ```html
@@ -41,6 +48,10 @@ Always include the neobrutalism fonts:
 ```
 
 ### Phase 3: APPLY — Transform Existing UI Components
+
+**Vue + shadcn-vue / reka-ui projects**: copy ready-made components instead of restyling by hand. `$NB/code/<name>/` holds ~60 components (button, card, dialog, select, sidebar, table, chart-*, …; `ls "$NB/code"` for the list). Copy each into the project's `src/components/ui/<name>/`. They need Tailwind v4 + base.css and a `cn` helper at `@/lib/utils` (clsx + tailwind-merge, the standard shadcn-vue util). Most import `reka-ui`, `@vueuse/core`, `class-variance-authority` or `lucide-vue-next`; a few need more (`@unovis/vue` + `@unovis/ts` for chart-*, `vaul-vue` for drawer, `embla-carousel-vue` for carousel, `vee-validate` for form, `vue-sonner` for sonner) — read the copied component's imports and install what is missing. Some components import siblings from `@/components/ui/<other>` — copy those too. Other stacks: use the per-component specs in references/*.md.
+
+For all other stacks:
 
 1. List all UI component files in the project (buttons, cards, inputs, modals, nav)
 2. For each component, apply the 6 Rules (see reference below):
@@ -165,7 +176,7 @@ hover {
 
 ### System
 
-- [Base CSS](code/base.css) - complete stylesheet (copy to project)
+- [Base CSS](code/base.css) - complete Tailwind v4 stylesheet (Tailwind v4 projects only; see Phase 2)
 - [CSS Variables](references/css-variables.md) - complete tokens
 - [Colors](references/colors.md) - palette reference
 - [Interaction Patterns](references/interaction-patterns.md) - detailed patterns

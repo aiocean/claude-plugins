@@ -1,8 +1,10 @@
 # The adaptive review workflow
 
-This is the harness the skill runs when there's actual code to review. It turns the
-Google eng-practices rubric (the rest of this skill) into an executable, project-aware
-review instead of a static checklist.
+This is the opt-in multi-agent harness. The skill's default is a single-pass review
+(SKILL.md → "Run a review"); run this script only when the user asks for the workflow or
+names a tier, the Workflow tool is available, and the user has confirmed the agent-count
+estimate. It turns the Google eng-practices rubric (the rest of this skill) into an
+executable, project-aware review.
 
 ## Shape — why these phases
 
@@ -14,7 +16,7 @@ it dares to give a verdict.
 Profile  ── 3 agents in parallel ──▶  understand · detect tooling · extract conventions
    │                                    (barrier: the whole review depends on the profile)
    ▼
-Mechanical  ── run the tools the profile actually found  (lint / type-check / test)
+Mechanical  ── run the tools the profile found, check-only (lint / type-check / test)
 Semantic    ── multi-lens sweep applying the 8-dimension rubric + house conventions
    │            (loop-until-dry, bounded by tier)
    ▼
@@ -26,12 +28,14 @@ Key design decisions (this is the "better workflow" over a flat 1→5 pipeline):
 - **Profile is parallel, not three sequential steps.** Understanding the project, detecting
   lint tools, and extracting conventions are independent discovery tasks — they fan out.
 - **"Run it" is two tracks, not one.** *Mechanical* runs the linters/type-checkers/tests the
-  profile detected. *Semantic* applies human review judgment (the eng-practices 8 dimensions)
+  profile detected, in check-only mode (never a command that rewrites files); test suites run
+  one after another so they don't fight over ports, fixtures or build caches. *Semantic* applies human review judgment (the eng-practices 8 dimensions)
   against the diff **and the house conventions** — so the review enforces *this* codebase's
   style, per "prefer consistency with surrounding code," not generic best practice.
 - **Consolidate verifies before it reports.** Linters emit noise; LLM reviewers hallucinate
   plausible-but-wrong findings. Each candidate finding is adversarially re-checked against the
-  real file and dropped if it can't be confirmed. Only survivors reach the verdict.
+  real file and dropped if it can't be confirmed (every tier gets at least one vote). Only
+  survivors reach the verdict.
 - **The output speaks eng-practices.** Severity labels (`blocking` / `nit` / `optional` / `fyi`),
   an LGTM verdict against **The Standard** (approve iff it improves overall code health), kind
   comments about the code (not the author), and it calls out what's *good*, not only defects.
@@ -42,17 +46,23 @@ Scope the diff **inline first** (before calling the Workflow tool), then pass th
 
 ```
 args = {
-  scope: "working tree vs HEAD"            // or "PR #123", "origin/main...HEAD", etc.
-  base:  "HEAD",                            // ref the review agents diff against
-  files: ["path/a.ts", "path/b.go"],        // changed files (from git diff --name-only)
-  tier:  "standard"                          // lean | standard | maximal
+  scope:   "working tree vs HEAD",          // or "PR #123", "origin/main...HEAD", etc.
+  base:    "HEAD",                          // ref the review agents diff against
+  files:   ["path/a.ts", "path/b.go"],      // changed files (from git diff --name-only)
+  tier:    "standard",                      // lean | standard | maximal
+  diffCmd: "git diff HEAD"                  // optional; for a PR: "gh pr diff 123"
 }
 ```
 
-Pick the tier from the user's signal:
-`lean` for a quick spot-check, `standard` by default, `maximal` for "thorough / audit / spare no cost."
-For a trivial one-file diff, skip the workflow entirely and use a single reviewer agent — the
-multi-agent machinery is dead weight on a change with one obvious answer.
+**PR targets.** The Mechanical track runs tools on the local tree, so the PR's code must be what
+is checked out. Check the PR out in a separate worktree first and launch the workflow from there
+(SKILL.md → "Scope the change" has the commands), set `base` to the merge-base with the PR's base
+branch, and pass `diffCmd: "gh pr diff <n>"` so every lens reads the PR diff.
+
+Pick the tier from the user's signal: `lean` for a quick spot-check, `standard` by default,
+`maximal` for "thorough / audit / spare no cost." See **Tuning knobs** below for what each tier
+changes. For a trivial one-file diff, skip the workflow entirely — the multi-agent machinery is
+dead weight on a change with one obvious answer.
 
 Pass the script **inline** via the Workflow tool's `script` parameter, adapting the knobs to the
 detected project. Do not write it to a file first.
@@ -76,6 +86,7 @@ const TIER  = (args && args.tier)  || 'standard'
 const SCOPE = (args && args.scope) || 'working tree vs HEAD'
 const BASE  = (args && args.base)  || 'HEAD'
 const FILES = (args && args.files) || []
+const DIFF  = (args && args.diffCmd) || `git diff ${BASE}`
 const FILELIST = FILES.length ? FILES.join('\n') : '(discover changed files with `git diff --name-only ' + BASE + '`)'
 
 // --- schemas: every consumed result is typed data, not prose ---
@@ -140,7 +151,10 @@ const [profile, tooling, conventions] = (await parallel([
     `Detect the lint / static-analysis / type-check / test tooling actually configured in THIS repo. ` +
     `Read: package.json scripts, eslint/biome/prettier config, golangci.yml, ruff/pyproject/mypy, ` +
     `Makefile, .pre-commit-config, and CI workflows. Return ONLY commands that exist here, each with ` +
-    `the exact shell command to run it and its kind. Do NOT invent tools the repo does not configure.`,
+    `the exact shell command to run it and its kind. Do NOT invent tools the repo does not configure.\n` +
+    `Every command MUST be read-only: use the check mode (prettier --check, cargo fmt --check, ` +
+    `ruff format --check, gofmt -l, biome check without --write, eslint without --fix). ` +
+    `Drop any command that writes files and has no check mode.`,
     { label:'profile:tooling', phase:'Profile', schema: TOOLING }),
   () => agent(
     `Extract the conventions THIS codebase actually follows (not generic best practice): design ` +
@@ -151,23 +165,31 @@ const [profile, tooling, conventions] = (await parallel([
 log(`profile: ${(tooling.commands||[]).length} tool commands, ${(conventions.houseRules||[]).length} house rules`)
 
 // ============================ PHASE 2 — MECHANICAL ============================
-// Run the tools the profile found; parse their output into findings scoped to the diff.
+// Run the tools the profile found (check-only); parse their output into findings scoped to the diff.
+// Static checks run in parallel; test suites run one after another (shared ports / fixtures / caches).
 phase('Mechanical')
-const mechFindings = (await parallel((tooling.commands || []).map(c => () =>
-  agent(
-    `Run this command in the repo and turn its output into review findings scoped to the changed files.\n` +
-    `Command (${c.kind}): \`${c.cmd}\`\n` +
-    `Run it via Bash. Parse real diagnostics into findings with file:line, a fitting severity ` +
-    `(a lint style nit → 'nit'; a real bug → 'blocking'), and source='mechanical:${c.name}'. ` +
-    `Only include diagnostics touching the changed files:\n${FILELIST}\n` +
-    `If the command cannot run, return a single 'fyi' finding saying so.`,
-    { label:`lint:${c.name}`, phase:'Mechanical', schema: FINDINGS })
-))).filter(Boolean).flatMap(r => r.findings || [])
+const runTool = c => agent(
+  `Run this command in the repo and turn its output into review findings scoped to the changed files.\n` +
+  `Command (${c.kind}): \`${c.cmd}\`\n` +
+  `Never run a command that modifies files. If this command would write files (e.g. --write, --fix, ` +
+  `a formatter without --check), do NOT run it; return a single 'fyi' finding naming the check-only ` +
+  `variant instead.\n` +
+  `Run it via Bash. Parse real diagnostics into findings with file:line, a fitting severity ` +
+  `(a lint style nit → 'nit'; a real bug → 'blocking'), and source='mechanical:${c.name}'. ` +
+  `Only include diagnostics touching the changed files:\n${FILELIST}\n` +
+  `If the command cannot run, return a single 'fyi' finding saying so.`,
+  { label:`lint:${c.name}`, phase:'Mechanical', schema: FINDINGS })
+const cmds = tooling.commands || []
+const staticResults = await parallel(cmds.filter(c => c.kind !== 'test').map(c => () => runTool(c)))
+const testResults = []
+for (const c of cmds.filter(c => c.kind === 'test')) testResults.push(await runTool(c))
+const mechFindings = [...staticResults, ...testResults].filter(Boolean).flatMap(r => r.findings || [])
 log(`mechanical: ${mechFindings.length} findings from ${(tooling.commands||[]).length} tools`)
 
 // ============================ PHASE 3 — SEMANTIC ============================
 // Multi-lens sweep applying the eng-practices 8 dimensions + the house conventions.
-// Loop-until-dry, bounded by tier, deduped vs `seen`.
+// Loop-until-dry, bounded by tier. Later rounds see the earlier findings and must report only new
+// ones; dedup uses a coarse key (file + line + dimension, or tool for mechanical) so reworded repeats don't count as fresh.
 phase('Semantic')
 const LENSES = [
   { key:'design',          ask:'Does this change belong here and fit the system design? Over-engineering / speculative generality?' },
@@ -181,16 +203,19 @@ if (TIER === 'maximal') LENSES.push(
   { key:'security', ask:'Injection, authz, secrets, unsafe deserialization, SSRF, path traversal, unvalidated input.' })
 
 const ROUNDS_MAX = TIER === 'maximal' ? 3 : TIER === 'lean' ? 1 : 2
-const key = f => `${f.file || '?'}:${f.line || 0}:${(f.title || '').slice(0, 60)}`
+// mechanical findings key on their tool (one diagnostic per tool per line); semantic ones on their dimension
+const key = f => `${f.file || '?'}:${f.line || 0}:${(f.source || '').startsWith('mechanical') ? f.source : (f.dimension || f.source || '?')}`
 const seen = new Set()
 const semFindings = []
 let round = 0, dry = 0
 while (dry < 1 && round < ROUNDS_MAX) {
   round++
+  const already = semFindings.map(f => `- ${f.file}:${f.line || 0} ${f.title}`).join('\n')
   const batch = (await parallel(LENSES.map(l => () =>
     agent(
       `Code review — round ${round}, lens: ${l.key}. ${l.ask}\n` +
-      `Scope: ${SCOPE}. Get the diff yourself (\`git diff ${BASE}\`) and read the surrounding code.\n` +
+      `Scope: ${SCOPE}. Get the diff yourself (\`${DIFF}\`) and read the surrounding code.\n` +
+      (already ? `Already reported — report ONLY issues NOT in this list (return an empty list if none):\n${already}\n` : '') +
       `Apply The Standard: flag anything that WORSENS overall code health; do not rubber-stamp, do not chase perfection.\n` +
       `Severity: blocking (bug / worsens health) | nit (minor polish) | optional | fyi.\n` +
       `House conventions to respect:\n${JSON.stringify(conventions)}\n` +
@@ -212,8 +237,8 @@ const all = [...mechFindings, ...semFindings]
 const unique = [...new Map(all.map(f => [key(f), f])).values()]
 log(`consolidate: ${all.length} raw → ${unique.length} unique`)
 
-const VOTES = TIER === 'maximal' ? 3 : TIER === 'lean' ? 0 : 1
-const confirmed = VOTES === 0 ? unique : (await parallel(unique.map(f => () =>
+const VOTES = TIER === 'maximal' ? 3 : 1
+const confirmed = (await parallel(unique.map(f => () =>
   parallel(Array.from({ length: VOTES }, (_, i) => () =>
     agent(
       `Adversarially verify this review finding against the actual code (angle ${i + 1}). ` +
@@ -248,14 +273,19 @@ return {
 ## Tuning knobs
 
 - **`TIER`** scales lenses (6 → 7 with a security lens), semantic rounds (1 / 2 / 3), and verify
-  votes (0 / 1 / 3). Set it from the user's thoroughness signal.
+  votes (1 / 1 / 3) for `lean` / `standard` / `maximal`. Set it from the user's thoroughness signal.
+- **Lenses vs the 8 dimensions.** The 6 lenses cover all 8: `naming-comments` takes naming,
+  comments and docs; `consistency` takes style (the house style guide is the authority).
 - **Mechanical vs Semantic** run as separate phases here for readability. If the linters are slow
   and you want the two tracks overlapping, wrap both in one `parallel([...])` — the consolidate
   barrier still waits for both.
-- **Verify votes** default to a single skeptic (`standard`). Raise to 3 perspective-diverse votes
-  for `maximal` when false positives are costly; drop to 0 for `lean` throwaway checks.
+- **Verify votes** default to a single skeptic (`lean`, `standard`). Raise to 3 perspective-diverse
+  votes for `maximal` when false positives are costly. Every reported finding is verified.
 - Loop-until-dry stops after the first round that surfaces nothing new (bounded by `ROUNDS_MAX`).
-  Raise the dry target if you want more insistence on the long tail.
+  Each later round receives the earlier findings and is told to report only new ones. Raise the dry
+  target if you want more insistence on the long tail.
+- **Test commands** run sequentially in Mechanical. If the repo's tests are isolated and slow, you
+  may parallelize them; never parallelize suites that share a database, port or build directory.
 
-The mechanics behind every rule above (pure-literal `meta`, barrier vs pipeline, cache-safe resume,
-the budget guard) are documented in Claude Code's built-in `workflow-authoring` skill.
+Deeper Workflow-tool mechanics (pure-literal `meta`, barrier vs pipeline, cache-safe resume, the
+budget guard) are documented in Claude Code's built-in `workflow-authoring` skill.

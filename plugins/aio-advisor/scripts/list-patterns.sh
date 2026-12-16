@@ -1,5 +1,6 @@
 #!/bin/bash
-# List all architecture patterns, optionally filtered by volume or keyword
+# List all architecture patterns with their file paths (relative to the plugin root),
+# optionally filtered by volume or keyword
 # Usage:
 #   list-patterns.sh                     # List all patterns grouped by volume
 #   list-patterns.sh --volume 3          # Filter by volume number (1-10)
@@ -62,13 +63,13 @@ for vol_dir in "$PLUGIN_ROOT"/volume-*/; do
       fi
     fi
 
-    entries+=("$title")
+    entries+=("$title  [$dir_name/$(basename "$f")]")
   done
 
   count=${#entries[@]}
   total=$((total + count))
 
-  if [ "$COUNT_ONLY" = false ] && [ $count -gt 0 ]; then
+  if [ "$COUNT_ONLY" = false ] && [ "$count" -gt 0 ]; then
     echo ""
     echo "━━━ Volume $vol_num_int: $vol_label ($count) ━━━"
     for entry in "${entries[@]}"; do

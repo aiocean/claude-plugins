@@ -4,9 +4,9 @@ Remove AI slop from prose and code without flattening the author's voice. Detect
 
 ## What it does
 
-- **Prose pass** — anchors genre and voice, runs the `rg` patterns from `references/patterns.md`, triages each hit as defect or protected use (quotes, code, proper names, the author's own habits), repairs finding by finding, re-scans up to 3 times, and reports found / fixed / kept.
+- **Prose pass** — anchors genre and voice, runs the `rg` patterns from `references/patterns.md`, triages each hit as defect or protected use (quotes, code, proper names, the author's own habits), repairs finding by finding, re-scans up to 3 times, and reports per pattern: hits before → fixed → kept (with reason) → still failing.
 - **Structural pass** (reports, explainers, write-ups) — checks the piece has a throughline: assertive headings, a real opening claim, and a close that answers it.
-- **Code pass** (diff-scoped) — strips narrating comments, defensive `try/catch` on trusted paths, `any` casts, and needless abstraction while keeping behavior identical.
+- **Code pass** (diff-scoped) — strips narrating comments (`//` and `#`), defensive `try/catch` and bare `except: pass` on trusted paths, `any` casts, and needless abstraction while keeping behavior identical.
 
 Meaning, claims, facts, and code behavior never change. A no-op is a valid outcome.
 

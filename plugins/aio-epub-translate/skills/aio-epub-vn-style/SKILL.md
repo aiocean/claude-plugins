@@ -2,18 +2,18 @@
 name: aio-epub-vn-style
 description: |
   Vietnamese literary translation style guide — word choice, sentence rhythm, genre conventions, and common error patterns for natural Anh-Viet translation.
-when_to_use: dịch sao cho hay, dịch thế nào, phong cách dịch, nguyên tắc dịch, translation style, how to translate, dịch văn học, style guide, word choice, sentence rhythm, genre style, Vietnamese literary style, Tín Đạt Nhã, translate naturally, review translated passage
+when_to_use: dịch sao cho hay, dịch thế nào, phong cách dịch, nguyên tắc dịch, translation style, how to translate, dịch văn học, style guide, word choice, sentence rhythm, genre style, Vietnamese literary style, Tín Đạt Nhã, translate naturally, how to phrase this sentence, dịch câu này thế nào
 effort: low
 ---
 
 # Vietnamese Literary Translation — Style Guide
 
-Cẩm nang dịch văn học Anh→Việt. Dùng standalone hoặc như prerequisite cho `aio-epub-translate` và `aio-epub-quality`.
+Cẩm nang dịch văn học Anh→Việt. Dùng standalone hoặc như prerequisite cho `aio-epub-translate`, `aio-epub-quality` và `aio-epub-review`.
 
 ## Khi nào dùng skill này
 
 - **Standalone**: Khi cần tra cứu nguyên tắc dịch, hỏi "dịch câu này thế nào cho hay"
-- **Prerequisite**: Được `aio-epub-translate` và `aio-epub-quality` yêu cầu đọc trước khi làm việc
+- **Prerequisite**: Được `aio-epub-translate`, `aio-epub-quality` và `aio-epub-review` yêu cầu đọc trước khi làm việc
 - **Training**: Khi muốn hiểu sâu về dịch thuật Anh→Việt
 
 ## Nền tảng: Tín · Đạt · Nhã
@@ -105,3 +105,4 @@ Sau đó dùng Read tool: `Read($REFS/translation-principles.md)`, v.v.
 |-------|---------------------|
 | `aio-epub-translate` | Đọc vn-style TRƯỚC khi dịch — áp dụng nguyên tắc vào từng batch |
 | `aio-epub-quality` | Dùng quality-rubric để đánh giá sâu hơn mechanical checks |
+| `aio-epub-review` | Load quality-rubric + common-errors để chấm Tín/Đạt/Nhã và sửa văn từng chương |

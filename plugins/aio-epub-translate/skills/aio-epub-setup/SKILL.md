@@ -54,20 +54,26 @@ License cho phép bạn:
 
 ### Cho AI Agent (Claude Code)
 
-Thêm API key vào environment variable hoặc trực tiếp trong code:
+Mọi snippet đọc key từ `os.environ["AIO_EPUB_API_KEY"]` — không snippet nào đọc file `.env`, nên key phải nằm trong environment của process. Không hardcode key vào code hay file trong repo.
 
 ```bash
-# Option 1: Environment variable (khuyến nghị)
+# Option 1: Shell profile (~/.zshrc, ~/.bashrc), rồi mở lại terminal / Claude Code
 export AIO_EPUB_API_KEY="your-license-key-here"
+```
 
-# Option 2: Thêm vào .env file của project
-echo 'AIO_EPUB_API_KEY=your-license-key-here' >> .env
+```json
+// Option 2: ~/.claude/settings.json (user scope, không nằm trong repo)
+{
+  "env": {
+    "AIO_EPUB_API_KEY": "your-license-key-here"
+  }
+}
 ```
 
 ### Verify kết nối
 
 ```python
-import json, urllib.request, os
+import json, urllib.request, os, struct
 
 BASE = "https://read-api.aiocean.dev/ListBooks.v1.BookService"
 KEY = os.environ.get("AIO_EPUB_API_KEY", "")
@@ -85,6 +91,24 @@ def api(method, body):
     })
     with urllib.request.urlopen(req) as resp:
         return json.loads(resp.read())
+
+def api_stream(method, body):
+    """Server-streaming RPC (ListBooks): Connect envelopes, returns every message."""
+    payload = json.dumps(body).encode('utf-8')
+    req = urllib.request.Request(f"{BASE}/{method}",
+        data=struct.pack(">BI", 0, len(payload)) + payload,
+        headers={"Content-Type": "application/connect+json", "X-License-Key": KEY})
+    messages = []
+    with urllib.request.urlopen(req) as resp:
+        while header := resp.read(5):
+            flags, size = struct.unpack(">BI", header)
+            msg = json.loads(resp.read(size) or b"{}")
+            if flags & 0b10:  # end-of-stream frame carries the error, if any
+                if "error" in msg:
+                    raise RuntimeError(f"{method}: {msg['error']}")
+                break
+            messages.append(msg)
+    return messages
 
 # Test: validate license
 try:
@@ -104,8 +128,9 @@ except Exception as e:
 ```python
 # List your books
 try:
-    books = api("ListBooks", {"pageSize": 10, "pageNumber": 1})
-    book_list = books.get("books", [])
+    # ListBooks là server-streaming → api_stream (api() unary bị từ chối HTTP 415)
+    pages = api_stream("ListBooks", {"pageSize": 10, "pageNumber": 1})
+    book_list = [b for m in pages for b in m.get("books", [])]
     print(f"You have {len(book_list)} books")
     for b in book_list:
         print(f"  - {b['title']} ({b['id'][:30]}...)")
@@ -149,6 +174,7 @@ print("Custom API key configured!")
 | Lỗi | Nguyên nhân | Giải pháp |
 |-----|-------------|-----------|
 | `401 Unauthorized` | API key sai hoặc thiếu | Kiểm tra `AIO_EPUB_API_KEY` |
+| `415 Unsupported Media Type` | Gọi server-streaming RPC (`ListBooks`, `UploadEpub`, `PrepareBook`, `ResetBook`) bằng `api()` unary | Dùng `api_stream()` |
 | `403 Forbidden` | License hết hạn hoặc không đủ quyền | Gia hạn license |
 | `connection refused` | Server không phản hồi | Kiểm tra mạng, thử lại sau |
 | `quota exceeded` | Hết quota tháng | Nâng cấp gói hoặc chờ đầu tháng |
@@ -160,9 +186,10 @@ Setup xong → chọn skill phù hợp:
 | Bạn muốn... | Dùng skill |
 |-------------|------------|
 | Tải sách EPUB lên server | `aio-epub-upload` |
+| Phân tích sách mới trước khi dịch | `aio-epub-analyze` |
 | Xem danh sách sách đã có | `aio-epub-manage` |
 | Bắt đầu dịch một chương | `aio-epub-translate` |
 | Kiểm tra chất lượng bản dịch cũ | `aio-epub-quality` |
 | Xuất sách đã dịch xong | `aio-epub-export` |
 
-**Workflow đề xuất**: `aio-epub-setup` → `aio-epub-upload` → `aio-epub-translate` → `aio-epub-quality` → `aio-epub-export`
+**Workflow đề xuất**: **`aio-epub-setup`** → `aio-epub-upload` → `aio-epub-analyze` → `aio-epub-translate` → `aio-epub-quality` → `aio-epub-review` → `aio-epub-export`
