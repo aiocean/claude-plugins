@@ -32,6 +32,8 @@ const fixtureBoard = `# Kanban Board
 
 ## Doing
 
+## Verify
+
 ## Done
 
 ## Blocked
@@ -198,10 +200,14 @@ func TestMoveToDoneStampsCompleted(t *testing.T) {
 	pinDate(t)
 	kdir := setupBoard(t)
 	m := sizedModel(t, kdir)
-	// T-002 starts in Todo (flat index 1). Todo→Doing→Done with two right-shifts.
+	// T-002 starts in Todo (flat index 1). Todo→Doing→Verify→Done with three right-shifts.
 	m.sel = 1
 	m = step(m, shiftDown()) // Todo → Doing
-	m = step(m, shiftDown()) // Doing → Done
+	m = step(m, shiftDown()) // Doing → Verify
+	if c := selCol(t, m); c != Verify {
+		t.Fatalf("expected selection in Verify, got %s", c)
+	}
+	m = step(m, shiftDown()) // Verify → Done
 
 	if c := selCol(t, m); c != Done {
 		t.Fatalf("expected selection in Done, got %s", c)
@@ -389,9 +395,9 @@ func TestRenderContainsLanesAndCard(t *testing.T) {
 	m := sizedModel(t, kdir)
 
 	frame := ansiStrip(m.renderBoard())
-	// Left pane: all five status groups + the task list. Right pane: the selected
+	// Left pane: all six status groups + the task list. Right pane: the selected
 	// task's rendered markdown body (default selection is T-001). Status bar: help.
-	for _, want := range []string{"aio-kanban", "Backlog", "Todo", "Doing", "Done", "Blocked", "T-001", "Alpha task", "Criteria", "quit"} {
+	for _, want := range []string{"aio-kanban", "Backlog", "Todo", "Doing", "Verify", "Done", "Blocked", "T-001", "Alpha task", "Criteria", "quit"} {
 		if !strings.Contains(frame, want) {
 			t.Fatalf("rendered board missing %q\n---\n%s", want, frame)
 		}

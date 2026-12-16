@@ -15,7 +15,7 @@ Help write durable patches by surfacing structural / textual anchors in the extr
 
 ## Usage
 
-Every subcommand targets `dist/$ARCH/cli.js` (`ARCH` defaults to the host arch). Pass an existing cli.js path as the first argument to target another file.
+Every subcommand targets `dist/<arch>/cli.js`, where `<arch>` is `$ARCH` or, when unset, the host arch. Pass an existing cli.js path as the first argument to target another file.
 
 ```
 /aio-claude-toolkit:aio-patch-anchor find [--kind=K] [--min=N]   # index invariant content-anchors (OTel names, prompt prose, tool descs)

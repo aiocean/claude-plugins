@@ -387,10 +387,11 @@ README_MD="$REPO_ROOT/README.md"
 for plugin_dir in "$PLUGINS_DIR"/*/; do
   rd_name="$(basename "$plugin_dir")"
   rd_version="$(jq -r '.version // empty' "$plugin_dir/.claude-plugin/plugin.json" 2>/dev/null || true)"
-  rd_row="$(grep -F "| **$rd_name** |" "$README_MD" || true)"
+  # A row names the plugin as **name** or, when it has its own README, **[name](path)**.
+  rd_row="$(grep -E "^\| \*\*(\[$rd_name\]\([^)]*\)|$rd_name)\*\* \|" "$README_MD" || true)"
   if [ -z "$rd_row" ]; then
     fail "README.md has no catalog row for '$rd_name'"
-  elif ! printf '%s\n' "$rd_row" | grep -qF "| **$rd_name** | $rd_version |"; then
+  elif ! printf '%s\n' "$rd_row" | grep -qF "** | $rd_version |"; then
     fail "README.md row for '$rd_name' does not show version $rd_version"
   else
     pass "README.md row for '$rd_name' shows $rd_version"

@@ -1,41 +1,38 @@
 #!/bin/bash
-# Kanban board status — auto-executed when skill loads (v3: index + per-task files)
+# Kanban board status — auto-executed when the skill loads (v4: index + per-task files).
+# Prints lane counts, the cards in flight, then the lint report (kanban-lint.sh).
 BOARD=".kanban/board.md"
 [ ! -f "$BOARD" ] && echo "[kanban] not initialized — no .kanban/board.md found. Run: kanban init" && exit 0
+HERE="$(cd "$(dirname "$0")" && pwd)"
+SHOW_MAX="${KANBAN_SHOW_MAX:-10}"
 
-echo "[kanban] .kanban/board.md (index format)"
+lane() {
+  awk -v col="$1" '
+    $0 ~ "^## " col "[[:space:]]*$" { found = 1; next }
+    found && /^## / { found = 0 }
+    found && /^- \[T-[0-9]+\]/ { sub(/\r$/, ""); print }' "$BOARD"
+}
 
-# Count tasks per column. v3 board lines look like:
-#   - [T-NNN](tasks/T-NNN-slug.md) Title — priority/effort
-for col in Backlog Todo Doing Done Blocked; do
-  count=$(awk -v col="$col" '
-    $0 ~ "^## " col "[[:space:]]*$" { found=1; next }
-    found && /^## / { found=0 }
-    found && /^- \[T-[0-9]+\]/ { count++ }
-    END { print count+0 }
-  ' "$BOARD")
-  printf "  %-10s %d\n" "$col" "$count"
+echo "[kanban] .kanban/board.md"
+for col in Backlog Todo Doing Verify Done Blocked; do
+  printf "  %-8s %d\n" "$col" "$(lane "$col" | grep -c .)"
 done
 
-# Show current work (Doing column lines)
-doing=$(awk '/^## Doing[[:space:]]*$/{ found=1; next } found && /^## /{ found=0 } found && /^- \[T-/' "$BOARD")
-if [ -n "$doing" ]; then
+for col in Doing Verify Blocked; do
+  lines=$(lane "$col")
+  [ -n "$lines" ] || continue
+  total=$(printf '%s\n' "$lines" | grep -c .)
   echo ""
-  echo "  Current:"
-  echo "$doing" | sed 's/^- /    /'
-fi
+  echo "  $col:"
+  printf '%s\n' "$lines" | head -n "$SHOW_MAX" | sed 's/^- /    /'
+  [ "$total" -gt "$SHOW_MAX" ] && echo "    … +$((total - SHOW_MAX)) more"
+done
 
-# Warn blocked
-blocked=$(awk '/^## Blocked[[:space:]]*$/{ found=1; next } found && /^## /{ found=0 } found && /^- \[T-/' "$BOARD")
-if [ -n "$blocked" ]; then
+# Lint: kanban-lint.sh beside this script in the plugin, lint.sh when copied into .kanban/.
+LINT="$HERE/kanban-lint.sh"
+[ -f "$LINT" ] || LINT="$HERE/lint.sh"
+if [ -f "$LINT" ]; then
   echo ""
-  echo "  Blocked:"
-  echo "$blocked" | sed 's/^- /    /'
+  bash "$LINT" .kanban
 fi
-
-# WIP check
-doing_count=$(awk '/^## Doing[[:space:]]*$/{ found=1; next } found && /^## /{ found=0 } found && /^- \[T-/{ c++ } END { print c+0 }' "$BOARD")
-if [ "$doing_count" -gt 2 ]; then
-  echo ""
-  echo "  !! WIP limit exceeded ($doing_count/2)"
-fi
+exit 0

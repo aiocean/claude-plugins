@@ -26,6 +26,7 @@ var columnColor = [numColumns]color.Color{
 	colDim,                    // Backlog
 	lipgloss.Color("#56B6F4"), // Todo
 	colAccent,                 // Doing
+	colMedium,                 // Verify
 	colLow,                    // Done
 	colCritical,               // Blocked
 }

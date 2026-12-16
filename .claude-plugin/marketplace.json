@@ -26,7 +26,7 @@
       "name": "aio-gherkin-refine",
       "source": "./plugins/aio-gherkin-refine",
       "description": "Comprehensive BDD field guide — writes and reviews Gherkin with expert quality. Includes Example Mapping, 3 Amigos, anti-patterns catalog, and declarative style guide.",
-      "version": "2.0.6",
+      "version": "2.1.0",
       "author": {
         "name": "aiocean"
       }
@@ -35,7 +35,7 @@
       "name": "aio-bun-fullstack-setup",
       "source": "./plugins/aio-bun-fullstack-setup",
       "description": "Bootstrap a Bun fullstack project in one shot — single-port API + frontend, Vite dev proxy, monorepo layout, and Docker config. Skips files you already have.",
-      "version": "1.1.6",
+      "version": "1.1.7",
       "author": {
         "name": "aiocean"
       }
@@ -71,7 +71,7 @@
       "name": "aio-golang-mastery",
       "source": "./plugins/aio-golang-mastery",
       "description": "Write and lint idiomatic Go end-to-end — a 7-tool lint chain (build, vet, golangci-lint, govulncheck, nilaway, deadcode, race) plus reference-grade patterns for concurrency, errors, generics, gRPC, and production hardening.",
-      "version": "1.2.3",
+      "version": "1.2.4",
       "author": {
         "name": "aiocean"
       }
@@ -89,7 +89,7 @@
       "name": "aio-browser-cookie",
       "source": "./plugins/aio-browser-cookie",
       "description": "Extract browser cookies with rookiepy and reuse them for authenticated requests or Netscape cookie exports.",
-      "version": "2.0.8",
+      "version": "2.0.9",
       "author": {
         "name": "aiocean"
       }
@@ -98,7 +98,7 @@
       "name": "aio-claude-toolkit",
       "source": "./plugins/aio-claude-toolkit",
       "description": "Sharpen Claude Code — patch and recompile Claude's binary for custom use cases (control channels, agent-as-a-service, custom tooling), capture this session's workflow as a reusable skill, consolidate memory, and ship feedback to the marketplace.",
-      "version": "3.0.3",
+      "version": "3.0.4",
       "author": {
         "name": "aiocean"
       }
@@ -107,7 +107,7 @@
       "name": "aio-devops",
       "source": "./plugins/aio-devops",
       "description": "GitHub, GitLab, and git worktree workflows in one toolkit — manage repos, PRs, MRs, pipelines, and parallel branches without juggling CLIs.",
-      "version": "1.0.6",
+      "version": "1.1.0",
       "author": {
         "name": "aiocean"
       }
@@ -116,7 +116,7 @@
       "name": "aio-design-system",
       "source": "./plugins/aio-design-system",
       "description": "Design and ship UI with confidence — UI/UX guidance, neobrutalism design system bootstrapping, and SaaS analytics dashboard design (chart selection, anti-pattern checks, a11y, storytelling).",
-      "version": "1.2.4",
+      "version": "1.2.5",
       "author": {
         "name": "aiocean"
       }
@@ -125,7 +125,7 @@
       "name": "aio-diagramming",
       "source": "./plugins/aio-diagramming",
       "description": "Generate shareable Mermaid URLs and auto-build Grafana dashboard diagrams from your codebase — diagrams that travel well, without leaving the terminal.",
-      "version": "1.0.6",
+      "version": "1.0.7",
       "author": {
         "name": "aiocean"
       }
@@ -169,8 +169,8 @@
     {
       "name": "aio-kanban",
       "source": "./plugins/aio-kanban",
-      "description": "Track AI-agent work in a markdown kanban board committed to the repo — index board with per-task files, an auto-dispatch monitor that spawns sub-agents for matching tasks, and an optional Go terminal UI (aiokan) for vim/mouse board steering.",
-      "version": "3.2.3",
+      "description": "Track AI-agent work in a markdown kanban board committed to the repo — index board with per-task files, Gherkin acceptance criteria with proof, a Verify lane, a lint report on every load, an archive script, an auto-dispatch monitor that spawns sub-agents for matching tasks, and an optional Go terminal UI (aiokan) for vim/mouse board steering.",
+      "version": "4.0.0",
       "author": {
         "name": "aiocean"
       }
@@ -233,7 +233,7 @@
       "name": "aio-catch-me-up",
       "source": "./plugins/aio-catch-me-up",
       "description": "Turn Claude into a wise teacher that makes sure YOU deeply understand the work an AI agent just did — the problem, the solution, the design decisions, the edge cases, and why it matters. Incremental and mastery-gated: it has you restate your understanding first, fills the gaps at the depth you ask for (eli5 / eli14 / like-an-intern), shows you the real code, quizzes you, and does not conclude until you have demonstrated that you get it.",
-      "version": "2.0.0",
+      "version": "2.0.1",
       "author": {
         "name": "aiocean"
       }
@@ -242,7 +242,7 @@
       "name": "aio-advisor",
       "source": "./plugins/aio-advisor",
       "description": "Curated decision-support reference with semantic search across three domains — 54 general-reasoning mental models (first principles, inversion, second-order thinking, opportunity cost, …), 27 threat-modeling frameworks (STRIDE, LINDDUN, PASTA, OCTAVE, Attack Trees, MITRE ATT&CK/ATLAS, Kill Chain, NIST AI RMF, OWASP LLM Top 10, Kubernetes Threat Matrix), and 137 software-architecture patterns (cloud design, resilience, data, DDD, distributed systems). Each domain routes a problem to the relevant entries, applies each, synthesizes, and stress-tests with a counter-frame. 4 skills: aio-mental-models, aio-threat-models, aio-architect-advisor, aio-architect-reference.",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "author": {
         "name": "aiocean"
       }
@@ -251,7 +251,7 @@
       "name": "aio-agent-threats",
       "source": "./plugins/aio-agent-threats",
       "description": "Attack-first reference for AI-agent security with local semantic search — how current AI agents (LLM apps, tool-calling agents, MCP servers, RAG/memory agents, multi-agent systems, coding agents) are manipulated and attacked, each vector paired with detection + mitigation. 46 articles in 8 volumes: prompt injection (direct/indirect/cross-modal), tool & MCP poisoning (TPA, rug-pull, shadowing, MCP CVEs), memory & context poisoning (MINJA, AgentPoison, RAG poisoning), multi-agent attacks (ARCJ, worms, orchestrator hijack), jailbreaks (Crescendo, Echo Chamber, many-shot, policy puppetry, GCG), coding-agent supply-chain (Nx s1ngularity, repo poisoning, exfiltration, real incidents), and defense-in-depth (spotlighting, dual-LLM, CaMeL, least-privilege). Every claim carries a source URL and a HIGH/MEDIUM/LOW confidence label. 2 skills: aio-agent-threats (advisor workflow), aio-agent-threats-reference (encyclopedia lookup).",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": {
         "name": "aiocean"
       }
@@ -260,7 +260,7 @@
       "name": "aio-boox",
       "source": "./plugins/aio-boox",
       "description": "Push books/docs to an Onyx BOOX e-reader and manage its cloud account (push list, library, notes) API-direct via a self-contained zero-dependency Node CLI — no web UI, no email, no BooxDrop.",
-      "version": "1.0.2",
+      "version": "1.1.0",
       "author": {
         "name": "aiocean"
       }
@@ -269,7 +269,7 @@
       "name": "aio-html-artifacts",
       "source": "./plugins/aio-html-artifacts",
       "description": "Create self-contained HTML artifacts in four genres — report, deck, explorer, editor — routed by what the human does next: read and audit, present, decide, or edit and hand values back. Every artifact is offline (one file, zero remote references), printable (a print stylesheet in every genre), and auditable (claims carry repository, revision, and line anchors, confidence words carry numeric bands, and a parsing validator gates the structure).",
-      "version": "2.4.1",
+      "version": "2.4.2",
       "author": {
         "name": "aiocean"
       }
@@ -278,7 +278,7 @@
       "name": "aio-anti-slop",
       "source": "./plugins/aio-anti-slop",
       "description": "Remove AI slop from prose and code. Mechanical detection via a grep-able catalog of English and Vietnamese tells, per-hit triage with false-positive protection, minimal repairs verified by a re-scan loop, and a diff-scoped code pass that keeps behavior unchanged.",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "author": {
         "name": "aiocean"
       }
@@ -304,8 +304,8 @@
     {
       "name": "aio-rust",
       "source": "./plugins/aio-rust",
-      "description": "Three Rust skills for panic-free code with strict Clippy checks, fast builds with bounded disk use, and verified API migrations with differential tests, shadow replay and staged cutover.",
-      "version": "1.1.0",
+      "description": "Five Rust skills for strict Clippy checks, Cargo configuration, build audits with reproducible benchmarks and reports, runtime performance tuning from The Rust Performance Book, and verified API migrations.",
+      "version": "1.3.0",
       "author": {
         "name": "aiocean"
       }

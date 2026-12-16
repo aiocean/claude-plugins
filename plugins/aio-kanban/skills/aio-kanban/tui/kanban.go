@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// Column indexes the five lanes in the fixed order the SKILL.md board protocol
+// Column indexes the six lanes in the fixed order the SKILL.md board protocol
 // mandates. The order is load-bearing: it is the on-disk section order, the
 // render order, and the direction </>  shift a card.
 type Column int
@@ -18,12 +18,13 @@ const (
 	Backlog Column = iota
 	Todo
 	Doing
+	Verify
 	Done
 	Blocked
 	numColumns
 )
 
-var columnNames = [numColumns]string{"Backlog", "Todo", "Doing", "Done", "Blocked"}
+var columnNames = [numColumns]string{"Backlog", "Todo", "Doing", "Verify", "Done", "Blocked"}
 
 func (c Column) String() string {
 	if c < 0 || c >= numColumns {
@@ -33,7 +34,7 @@ func (c Column) String() string {
 }
 
 // columnByName resolves a "## Heading" to its Column, or -1 when the heading is
-// not one of the five protocol lanes (such a section is dropped from the board model).
+// not one of the six protocol lanes (such a section is dropped from the board model).
 func columnByName(name string) Column {
 	for i, n := range columnNames {
 		if strings.EqualFold(n, name) {
