@@ -304,8 +304,8 @@
     {
       "name": "aio-rust",
       "source": "./plugins/aio-rust",
-      "description": "Four Rust skills for strict Clippy checks, Cargo configuration, build audits with reproducible benchmarks and reports, and verified API migrations.",
-      "version": "1.2.0",
+      "description": "Five Rust skills for strict Clippy checks, Cargo configuration, build audits with reproducible benchmarks and reports, runtime performance tuning from The Rust Performance Book, and verified API migrations.",
+      "version": "1.3.0",
       "author": {
         "name": "aiocean"
       }

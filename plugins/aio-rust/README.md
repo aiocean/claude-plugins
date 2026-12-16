@@ -12,6 +12,7 @@ Install from Claude Code with these commands.
 | [aio-rust](skills/aio-rust/SKILL.md) | Writing Rust with strict Clippy checks |
 | [aio-rust-build](skills/aio-rust-build/SKILL.md) | Configuring Cargo and managing build storage |
 | [aio-rust-build-audit](skills/aio-rust-build-audit/SKILL.md) | Diagnosing rebuilds and measuring changes |
+| [aio-rust-perf](skills/aio-rust-perf/SKILL.md) | Making programs faster, smaller and leaner, measured before and after |
 | [aio-rust-api-migration](skills/aio-rust-api-migration/SKILL.md) | Verifying an API migration |
 
 ## Audit a Rust workspace
