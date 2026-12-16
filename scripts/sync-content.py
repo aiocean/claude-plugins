@@ -18,6 +18,7 @@ The generated tree is .gitignored — regenerate freely.
 
 import json
 import os
+import posixpath
 import re
 import shutil
 import sys
@@ -27,6 +28,64 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 MARKETPLACE_FILE = REPO_ROOT / ".claude-plugin" / "marketplace.json"
 PLUGINS_DIR = REPO_ROOT / "plugins"
 CONTENT_ROOT = REPO_ROOT / "docs" / "content"
+REPO_BLOB_URL = "https://github.com/aiocean/claude-plugins/blob/main"
+
+# Markdown links whose target has no scheme, no leading `/` and no leading `#`
+# are relative to the source file. The site publishes only plugin READMEs and
+# SKILL.md bodies, at URLs unlike their repo paths, so these links would 404.
+RELATIVE_LINK_RE = re.compile(
+    r"(\]\()(?![a-zA-Z][a-zA-Z0-9+.-]*:|/|#)([^)\s]+)((?:\s+\"[^\"]*\")?\))"
+)
+FENCE_RE = re.compile(r"^\s*(```|~~~)")
+INLINE_CODE_RE = re.compile(r"(`+)(?:.+?)\1")
+
+
+def site_url_for(repo_path: str) -> str:
+    """Map a repo-relative file path to where a reader can open it: the skill
+    or plugin page when the site publishes that file, GitHub otherwise."""
+    parts = repo_path.split("/")
+    if len(parts) == 5 and parts[0] == "plugins" and parts[2] == "skills" and parts[4] == "SKILL.md":
+        return f"/plugins/{parts[1]}/{parts[3]}"
+    if len(parts) == 3 and parts[0] == "plugins" and parts[2] == "README.md":
+        return f"/plugins/{parts[1]}"
+    return f"{REPO_BLOB_URL}/{repo_path}"
+
+
+def rewrite_relative_links(body: str, source_dir: str) -> str:
+    """Rewrite relative markdown links in `body`, a file that lives in the repo
+    directory `source_dir`, so they resolve on the site. Fenced and inline
+    code is left verbatim."""
+
+    def fix(match: re.Match) -> str:
+        target = match.group(2)
+        path, sep, anchor = target.partition("#")
+        resolved = posixpath.normpath(posixpath.join(source_dir, path))
+        return f"{match.group(1)}{site_url_for(resolved)}{sep}{anchor}{match.group(3)}"
+
+    def fix_line(line: str) -> str:
+        pieces = []
+        last = 0
+        for code in INLINE_CODE_RE.finditer(line):
+            pieces.append(RELATIVE_LINK_RE.sub(fix, line[last : code.start()]))
+            pieces.append(code.group(0))
+            last = code.end()
+        pieces.append(RELATIVE_LINK_RE.sub(fix, line[last:]))
+        return "".join(pieces)
+
+    out = []
+    fence = None
+    for line in body.split("\n"):
+        marker = FENCE_RE.match(line)
+        if fence is None and marker:
+            fence = marker.group(1)
+            out.append(line)
+        elif fence is not None:
+            if marker and marker.group(1) == fence:
+                fence = None
+            out.append(line)
+        else:
+            out.append(fix_line(line))
+    return "\n".join(out)
 
 # i18n: EN is the default locale (unprefixed, at content/), VI lives under
 # content/vi/. content.config.ts splits these into two collections (`content`
@@ -95,7 +154,7 @@ def read_plugin_readme(plugin_name: str) -> str | None:
     fm_match = re.search(r"^---\s*\n.*?\n---\s*\n", text, re.DOTALL)
     if fm_match:
         text = text[fm_match.end() :]
-    return text.lstrip("\n")
+    return rewrite_relative_links(text.lstrip("\n"), f"plugins/{plugin_name}")
 
 
 def yaml_escape(value: str) -> str:
@@ -312,6 +371,9 @@ def gather_plugins() -> list[dict]:
                     continue
                 fm = parse_frontmatter(skill_md.read_text(encoding="utf-8"))
                 if fm and fm["name"]:
+                    fm["body"] = rewrite_relative_links(
+                        fm["body"], f"plugins/{plugin_name}/skills/{skill_folder.name}"
+                    )
                     skills_list.append(fm)
 
         plugins_data.append(
