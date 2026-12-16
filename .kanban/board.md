@@ -6,6 +6,7 @@
 ## Todo
 
 ## Done
+- [T-009](tasks/T-009-prioritize-product-and-design.md) Prioritize product and design — high/S
 - [T-008](tasks/T-008-publish-make-it-work.md) Publish Make it work — medium/S
 - [T-007](tasks/T-007-publish-rust-build-audit.md) Publish Rust build audit — medium/S
 - [T-006](tasks/T-006-multi-day-multi-agent-skill.md) Build the multi-day multi-agent skill — high/L

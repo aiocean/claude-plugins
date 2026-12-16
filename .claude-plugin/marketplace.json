@@ -214,8 +214,8 @@
     {
       "name": "aio-make-it-work",
       "source": "./plugins/aio-make-it-work",
-      "description": "Make it work, make it right, make it fast later. Deliver working features, improve correctness and maintainability, and use measurements to decide when to optimize.",
-      "version": "1.0.0",
+      "description": "Assess product behavior and architecture together. Rank gaps, plan each feature, and decide what to do now, next, or only after measurement.",
+      "version": "1.1.0",
       "author": {
         "name": "aiocean"
       }
