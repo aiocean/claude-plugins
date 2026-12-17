@@ -17,10 +17,10 @@ Dispatches a fleet of specialized review agents in parallel, each scrutinizing t
 
 ## When to Use
 
-- User requests "review code", "code review", "review this PR"
-- Before merging a pull request
-- After implementing a major feature
-- User wants quality assessment grounded in codebase structure
+- The user asks for a deep, fleet, parallel or multi-agent review
+- A high-impact change before merge, when a single-pass review (`aio-code-review`) is too shallow
+
+A normal "review this PR" goes to `aio-code-review`.
 
 ## Workflow
 
@@ -46,21 +46,18 @@ Scan the project and changed files to invoke domain-specific static analysis **b
 ```
 # Language detection — invoke matching skills
 if go.mod or *.go exists:
-  → invoke /golang-mastery (go vet, golangci-lint, govulncheck, nilaway, deadcode, race detection)
+  → invoke /aio-golang-mastery (go vet, golangci-lint, govulncheck, nilaway, deadcode, race detection)
 
-if *.xcodeproj or Package.swift exists:
-  → invoke /ios-mastery (SwiftUI patterns, iOS conventions, Liquid Glass compliance)
+if Cargo.toml or *.rs exists:
+  → invoke /aio-rust (clippy panic-free lints)
 
 # Framework detection — scan changed files for imports
-if changed files import "react" or "next":
-  → invoke /react-minimal-effects (useEffect anti-patterns, React 19 hooks, React Compiler readiness)
-
 if changed files import "xstate":
-  → invoke /xstate (v5 strict patterns, setup().createMachine(), actor patterns)
+  → invoke /aio-xstate (v5 strict patterns, setup().createMachine(), actor patterns)
 
 # Domain detection — based on file paths
 if changed files touch infra/, deploy/, monitoring/, or include logging/metrics/tracing code:
-  → invoke /monitoring-observability (Golden Signals, OpenTelemetry, SLO compliance)
+  → invoke /aio-monitoring-observability (Golden Signals, OpenTelemetry, SLO compliance)
 ```
 
 **Why:** Domain skills have specialized static analysis tools and pattern knowledge that catch language/framework-specific issues before general review agents run.
@@ -157,11 +154,14 @@ gitnexus_analytics = {
 
 CodeWiki provides module structure, metrics, and dependency graphs for organizational context.
 
+Write the output outside the repository so the review leaves no files behind:
+
 ```bash
-codewiki generate --no-cache --analysis-only --output docs/
+CW_OUT=$(mktemp -d /tmp/codewiki-XXXX)
+codewiki generate --no-cache --analysis-only --output "$CW_OUT"
 ```
 
-**What this produces in `docs/`:**
+**What this produces in `$CW_OUT/`:**
 
 | File | Content | How agents use it |
 |------|---------|-------------------|
@@ -171,7 +171,7 @@ codewiki generate --no-cache --analysis-only --output docs/
 
 **If CodeWiki is unavailable**, group files by directory path as a fallback module mapping.
 
-**If docs/ already has fresh analytics** (modified within last hour), reuse them.
+Delete `$CW_OUT` after the report is written.
 
 #### Map changed files to modules
 
@@ -186,31 +186,26 @@ Spawn specialized review agents in parallel. Each agent receives the enriched an
 
 #### Agent Lineup
 
-**Core agents (always run):**
+Every reviewer is a built-in `general-purpose` agent given one lens, so the review needs no extra plugin. Spawn them in one message so they run in parallel.
 
-Agents from installed plugins (OMC + Superpowers). Spawned in parallel.
+**Core lenses (always run):**
 
-| Agent | Source | Model | Focus | Uses analytics for |
-|-------|--------|-------|-------|-------------------|
-| `oh-my-claudecode:security-reviewer` | OMC | opus | OWASP Top 10, secrets scanning, dependency audit, exploitability scoring | GitNexus impact paths to trace untrusted input; GitNexus auth patterns for consistency |
-| `oh-my-claudecode:verifier` | OMC | sonnet | Evidence-based completion validation — runs tests, type-check, build | Fresh command output, not cached results |
-| `oh-my-claudecode:code-reviewer` | OMC | sonnet | Logic defects, complexity, anti-patterns, performance, SOLID | GitNexus dependents for coupling; GitNexus patterns for consistency; CodeWiki metrics |
-| `superpowers:code-reviewer` | Superpowers | sonnet | Comprehensive review, verification before completion | Module boundaries and dependency graphs for contract violations |
+| Lens | Focus | Uses analytics for |
+|------|-------|-------------------|
+| Security | OWASP Top 10, secrets, untrusted input, dependency risk, exploitability | GitNexus impact paths to trace untrusted input; auth patterns for consistency |
+| Verifier | Fresh output of the project's own tests, type-check and build (check-only modes) | Which tests cover the changed symbols |
+| Correctness and quality | Logic defects, edge cases, complexity, duplicated work, special-cased fixes, consistency with house patterns | GitNexus dependents for coupling; query() patterns for consistency |
 
-**Conditional agents (spawn based on scope and content):**
+**Conditional lenses (spawn when the trigger holds):**
 
-| Agent | Model | When to spawn | Focus |
-|-------|-------|---------------|-------|
-| `oh-my-claudecode:architect` | opus | Changes touch 3+ modules or cross module boundaries | Architectural impact, system boundaries, coupling assessment |
-| `oh-my-claudecode:test-engineer` | sonnet | Changes touch core logic or public APIs | Test coverage gaps, missing edge cases, test quality |
-| `oh-my-claudecode:designer` | sonnet | Changes touch UI components, CSS, or templates | Accessibility (WCAG), interaction patterns, responsive design, UX consistency |
-| `oh-my-claudecode:writer` | haiku | Changes touch README, docs/, JSDoc, or API descriptions | Documentation accuracy, clarity, completeness, broken links |
+| Lens | When to spawn | Focus |
+|------|---------------|-------|
+| Architecture | Changes touch 3+ modules or cross a module boundary | Boundaries, coupling, ownership of each decision |
+| Tests | Changes touch core logic or public APIs | Coverage gaps, missing edge cases, tests that would not fail if the code broke |
+| UI | Changes touch UI components, CSS or templates | Accessibility (WCAG 2.2 AA), interaction patterns, user friction |
+| Docs | Changes touch README, docs/ or API descriptions | Accuracy against the code, broken links |
 
-**Meta-review agent (runs after all others complete):**
-
-| Agent | Model | When to spawn | Focus |
-|-------|-------|---------------|-------|
-| `oh-my-claudecode:critic` | opus | Always, after Phase 3 agents finish | Pre-commitment prediction, multi-perspective analysis, false positive elimination, escalation protocol, confidence scoring |
+**Meta-review (after all lenses finish):** one `general-purpose` agent as the critic.
 
 #### Agent Prompt Template
 
@@ -257,7 +252,7 @@ You have access to multi-layer analytics data for this review.
    Module mapping for changed files:
    {changed_files_by_module}
 
-   Dependency graphs available in docs/temp/dependency_graphs/
+   Dependency graphs available in $CW_OUT/temp/dependency_graphs/
 
    USE THIS DATA TO:
    - Understand where changed files sit in the architecture
@@ -279,58 +274,32 @@ HOW TO USE THIS DATA:
 #### Spawning Pattern
 
 ```
-# Spawn core agents in parallel (always — from installed plugins)
+# One message, all core lenses + triggered conditional lenses, in parallel
+Agent(subagent_type="general-purpose", description="Security review",
+  prompt="<analytics context>\n\nLens: SECURITY. Review only these files: {files}. Report each finding as file:line, issue, exploit scenario, fix. Verify each against the code before reporting.")
 
-Task(subagent_type="oh-my-claudecode:security-reviewer", model="opus",
-  prompt="<analytics context>\n\nSecurity review these files. OWASP Top 10, secrets scan, dependency audit: {files}")
+Agent(subagent_type="general-purpose", description="Verify with fresh checks",
+  prompt="<analytics context>\n\nLens: VERIFIER. Run the project's own test, type-check and build commands in check-only mode (never a command that rewrites files). Report each command and its result.")
 
-Task(subagent_type="oh-my-claudecode:verifier", model="sonnet",
-  prompt="<analytics context>\n\nVerify all changes with fresh test/type-check/build output: {files}")
+Agent(subagent_type="general-purpose", description="Correctness review",
+  prompt="<analytics context>\n\nLens: CORRECTNESS AND QUALITY. Review these files: {files}. Look for logic defects, edge cases, duplicated work, fixes that special-case one input, divergence from existing patterns.")
 
-Task(subagent_type="oh-my-claudecode:code-reviewer", model="sonnet",
-  prompt="<analytics context>\n\nReview these files for quality, logic, and performance: {files}")
-
-@superpowers:code-reviewer — Comprehensive review with verification, API contracts, backward compatibility:
-  <analytics context>
-  Files: {files}
-
-# Conditional agents (spawn only when criteria met)
-if crosses_module_boundaries or affected_modules >= 3:
-  Task(subagent_type="oh-my-claudecode:architect", model="opus",
-    prompt="<analytics context>\n\nAssess architectural impact of these changes. Focus on module boundary violations, coupling changes, and system design implications: {files}")
-
-if touches_core_logic or touches_public_api:
-  Task(subagent_type="oh-my-claudecode:test-engineer", model="sonnet",
-    prompt="<analytics context>\n\nAnalyze test coverage for these changes. Identify missing test cases, edge cases, and suggest test improvements: {files}")
-
-if touches_ui_components or touches_css or touches_templates:
-  Task(subagent_type="oh-my-claudecode:designer", model="sonnet",
-    prompt="<analytics context>\n\nReview UI changes for accessibility (WCAG 2.1 AA), interaction patterns, responsive design, and UX consistency: {files}")
-
-if touches_docs or touches_readme or touches_jsdoc:
-  Task(subagent_type="oh-my-claudecode:writer", model="haiku",
-    prompt="Review documentation changes for accuracy, clarity, completeness, and broken links: {files}")
+# Conditional, same shape: Lens: ARCHITECTURE | TESTS | UI | DOCS
 ```
+
+An agent that fails or times out is reported as a gap in the review; it does not block the others.
 
 ### Phase 3.5: Meta-Review (Critic)
 
-After all Phase 3 agents complete, spawn `oh-my-claudecode:critic` that receives ALL findings from every agent. The critic's job is to:
+After all Phase 3 agents complete, spawn one `general-purpose` agent as the critic with ALL findings. Its job:
 
-1. **Pre-commitment prediction** — predict verdict before reading findings (reduces bias)
-2. **Multi-perspective analysis** — security engineer, new-hire, ops engineer lenses
-3. **Eliminate false positives** — flag findings that are incorrect or don't apply
-4. **Identify blind spots** — what did all agents miss?
-3. **Challenge severity ratings** — are CRITICALs really critical? Are LOWs actually HIGH?
-4. **Cross-reference findings** — do multiple agents flag the same root cause differently?
-5. **Final confidence score** — rate overall review quality (0-100%)
-
-```
-# Wait for all Phase 3 agents to complete, collect their findings
-all_findings = collect_all_agent_findings()
-
-Task(subagent_type="oh-my-claudecode:critic", model="opus",
-  prompt="You are the adversarial meta-reviewer. All review agents have completed.\n\nFindings:\n{all_findings}\n\nYour job:\n1. Pre-commitment prediction (predict verdict before reading)\n2. Multi-perspective analysis (security engineer, new-hire, ops engineer)\n3. Verify every CRITICAL/HIGH against actual code\n4. Hunt for blind spots (what is ABSENT)\n5. Escalation protocol (adversarial mode if critical found)\n6. Severity calibration self-audit\n7. Strongest counterargument for opposite verdict\n8. Final verdict: REJECT/REVISE/ACCEPT-WITH-RESERVATIONS/ACCEPT\n9. Confidence score with breakdown")
-```
+1. **Pre-commitment prediction** — predict the verdict before reading findings (reduces bias)
+2. **Verify every CRITICAL/HIGH against the actual code** — drop false positives with the reason
+3. **Identify blind spots** — what did every lens miss?
+4. **Challenge severity ratings** — are CRITICALs really critical? Are LOWs actually HIGH?
+5. **Cross-reference findings** — merge findings that share a root cause
+6. **Strongest counterargument** for the opposite verdict
+7. **Final verdict and confidence score** (0-100%) with a breakdown
 
 ### Phase 4: Synthesize Report
 
@@ -434,7 +403,7 @@ RECOMMENDATION: {APPROVE | REQUEST CHANGES | COMMENT}
 
 ALWAYS:
 - Run Phase 0.1 tool detection — report which tools are available
-- Run Phase 0.2 domain detection — invoke matching specialist skills (golang-mastery, ios-mastery, react-minimal-effects, xstate, monitoring-observability)
+- Run Phase 0.2 domain detection — invoke matching specialist skills (aio-golang-mastery, aio-rust, aio-xstate, aio-monitoring-observability)
 - Run GitNexus analytics first (context, impact, query) when available
 - Run CodeWiki static analysis second (module structure) when available
 - Include all available analytics in every agent prompt
@@ -465,5 +434,4 @@ NEVER:
 |--------------------|-----------|
 | APPROVE — ready to merge | `/superpowers:finishing-a-development-branch` — finalize branch |
 | REQUEST CHANGES — needs fixes | Fix issues → re-run `/aio-review-deep` |
-| Want to extract learnings | `/aio-reflect` — capture session knowledge |
 | Before review, need verification | `/superpowers:verification-before-completion` — evidence-based check |

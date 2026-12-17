@@ -14,7 +14,7 @@ agent: Explore
 ## Environment
 - GitNexus: !`npx gitnexus status 2>/dev/null && echo "AVAILABLE" || echo "NOT INSTALLED"`
 
-Build a dependency and symbol map for files identified by `/discover`. Uses GitNexus for overview, LSP for precision.
+Build a dependency and symbol map for files identified by `/aio-discover`. Uses GitNexus for overview, LSP for precision.
 
 ## Prerequisites
 
@@ -74,7 +74,7 @@ file-a → file-b → file-c
 Changing `fn1` affects: [list of downstream files]
 
 ### Next Step
-Run `/plan` to synthesize into implementation plan.
+Run `/aio-plan` to synthesize into implementation plan.
 ```
 
 ## Tool priority

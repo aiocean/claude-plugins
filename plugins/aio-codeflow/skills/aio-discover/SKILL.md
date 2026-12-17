@@ -86,20 +86,19 @@ context(file, symbol="main_function")
 [What the search reveals about how the codebase handles this area]
 
 ### Next Step
-Run `/map` on the highly relevant files for structural analysis.
+Run `/aio-map` on the highly relevant files for structural analysis.
 ```
 
 ## Skill Graph — What to invoke next
 
 | Need | Next skill |
 |------|-----------|
-| Structural analysis (dependencies, blast radius) | `/map` — Step 2 in the discover → map → plan trio |
-| Deeper understanding, need to interview user | `/oh-my-claudecode:deep-interview` — Socratic questioning to clarify requirements |
-| Want architecture-level understanding | `/oh-my-claudecode:deep-dive` — comprehensive analysis |
-| Ready to plan implementation | `/plan` — Step 3 in the discover → map → plan trio |
+| Structural analysis (dependencies, blast radius) | `/aio-map` — Step 2 in the discover → map → plan trio |
+| Requirements still unclear | `/aio-rubber-duck` — questions that surface what the task really is |
+| Ready to plan implementation | `/aio-plan` — Step 3 in the discover → map → plan trio |
 
 ## Tips
 
 - If results are weak (<0.55), rephrase with more technical terms
 - Search for patterns too: "error handling pattern", "event emit listen"
-- After discovery, hand off to `/map` for structural analysis
+- After discovery, hand off to `/aio-map` for structural analysis

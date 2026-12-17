@@ -101,5 +101,4 @@ After review completes:
 |--------|-----------|
 | Review clean, ready to merge | `/superpowers:verification-before-completion` → `/superpowers:finishing-a-development-branch` |
 | Issues found, needs fixes | Fix issues → re-run `/aio-review-quick` |
-| Needs full code review (security, architecture) | `/aio-review-deep` — parallel multi-agent review with OMC agents |
-| Want to extract learnings | `/aio-reflect` — capture knowledge from this session |
+| Needs full code review (security, architecture) | `/aio-review-deep` — parallel multi-agent review |

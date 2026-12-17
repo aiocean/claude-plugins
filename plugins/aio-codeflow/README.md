@@ -95,7 +95,7 @@ A fast post-implementation sanity check, calibrated for single-developer review 
 
 > "deep review", "before merge", "multi-agent review", "security + architecture review", "fleet review"
 
-A full pre-merge gate. Dispatches parallel specialized agents — security reviewer (OWASP Top 10, secrets scan), verifier (fresh test and type-check output), quality analyst (logic, coupling, SOLID), architect (when changes cross 3+ modules). Each agent receives the full GitNexus context: symbol inventory, dependency graph, blast radius, and pattern consistency analysis for the changed files. A critic meta-reviewer runs last: it receives all findings, eliminates false positives, calibrates severity, and produces a final APPROVE / REQUEST CHANGES / COMMENT verdict with a confidence score. Domain-specific skills (golang-mastery, react-minimal-effects, xstate) are auto-invoked when their languages or frameworks are detected.
+A full pre-merge gate. Dispatches parallel specialized agents — security reviewer (OWASP Top 10, secrets scan), verifier (fresh test and type-check output), quality analyst (logic, coupling, SOLID), architect (when changes cross 3+ modules). Each agent receives the full GitNexus context: symbol inventory, dependency graph, blast radius, and pattern consistency analysis for the changed files. A critic meta-reviewer runs last: it receives all findings, eliminates false positives, calibrates severity, and produces a final APPROVE / REQUEST CHANGES / COMMENT verdict with a confidence score. Every reviewer is a built-in general-purpose agent with one lens, so no extra plugin is needed. Domain-specific skills (aio-golang-mastery, aio-rust, aio-xstate, aio-monitoring-observability) are auto-invoked when their languages or frameworks are detected.
 
 ### aio-debug
 
@@ -172,7 +172,6 @@ You: /aio-doc-writer
 - **Node.js >= 18** — required by GitNexus
 - **GitNexus** — installed automatically via `npx gitnexus analyze` on first use; MCP server configured via `npx gitnexus setup` (details in [GitNexus setup](#gitnexus-setup))
 - **LSP servers** — configure language servers for your project's language stack for aio-map, aio-review-quick, and aio-doc-writer to use LSP-precision analysis
-- **oh-my-claudecode** — aio-review-deep dispatches OMC agents (security-reviewer, verifier, code-reviewer, critic); install OMC to unlock its full parallel review
 
 ## GitNexus setup
 
