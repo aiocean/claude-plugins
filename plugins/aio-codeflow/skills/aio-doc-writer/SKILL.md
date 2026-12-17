@@ -5,8 +5,6 @@ description: |
 when_to_use: analyze codebase, map architecture, document architecture, codebase oracle, generate docs, architecture documentation, what does this codebase do, codebase documentation, module docs, dependency map
 argument-hint: "Codebase path or scope to document"
 effort: high
-context: fork
-agent: oh-my-claudecode:architect
 ---
 
 # Codebase Oracle

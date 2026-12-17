@@ -49,7 +49,7 @@ npx gitnexus analyze ──► aio-discover ──► aio-map ──► aio-plan
 
 BUG / STUCK PIPELINE
 ──────────────────────
-aio-rubber-duck ──► aio-debug ──► aio-review-deep ──► merge
+aio-rubber-duck ──► aio-debug ──► aio-code-review ──► merge
 (articulate)       (4-phase fix)    (validate)
 
 
@@ -101,7 +101,7 @@ A full pre-merge gate. Dispatches parallel specialized agents — security revie
 
 > "debug", "fix bug", "investigate error", "not working", "failing test", "root cause"
 
-A four-phase debugging orchestrator: Understand Context (aio-discover + deep-dive) -> Investigate Root Cause (systematic-debugging + trace) -> Implement Fix (TDD: red-green-refactor) -> Verify and Review (verification-before-completion + aio-review-deep). The iron law: no code changes before root cause is confirmed with evidence. The circuit breaker: after three failed fix attempts, execution stops, all attempts are summarized, the architecture is questioned, and the user chooses a fundamentally different approach before any fourth attempt. A table in the skill maps bug complexity to which phases to use at full depth.
+A four-phase debugging orchestrator: Understand Context (reproduce the report yourself, aio-discover, aio-map for cross-module bugs) -> Investigate Root Cause (systematic-debugging) -> Implement Fix (TDD: red-green-refactor; a fix you cannot explain is reverted) -> Verify and Review (verification-before-completion + aio-code-review). The iron law: no code changes before root cause is confirmed with evidence. The circuit breaker: after three failed fix attempts, execution stops, all attempts are summarized, the architecture is questioned, and the user chooses a fundamentally different approach before any fourth attempt. A table in the skill maps bug complexity to which phases to use at full depth.
 
 ### aio-rubber-duck
 
@@ -152,8 +152,8 @@ You: /aio-rubber-duck "payments fail intermittently but I can't find why"
      → you realize the currency converter is called before locale is set
 
 You: /aio-debug "currency converter called before locale initialization"
-     → discovers root cause with trace, writes failing test, applies fix,
-       runs verification, triggers deep review, returns clean report
+     → reproduces the bug, finds the root cause, writes failing test, applies fix,
+       runs verification, reviews the diff, returns clean report
 ```
 
 ### Onboarding to a new codebase
@@ -172,7 +172,7 @@ You: /aio-doc-writer
 - **Node.js >= 18** — required by GitNexus
 - **GitNexus** — installed automatically via `npx gitnexus analyze` on first use; MCP server configured via `npx gitnexus setup` (details in [GitNexus setup](#gitnexus-setup))
 - **LSP servers** — configure language servers for your project's language stack for aio-map, aio-review-quick, and aio-doc-writer to use LSP-precision analysis
-- **oh-my-claudecode** — aio-debug and aio-review-deep dispatch OMC agents (explorer, planner, debugger, critic, security-reviewer, verifier); install OMC to unlock the full parallel pipelines
+- **oh-my-claudecode** — aio-review-deep dispatches OMC agents (security-reviewer, verifier, code-reviewer, critic); install OMC to unlock its full parallel review
 
 ## GitNexus setup
 

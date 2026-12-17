@@ -5,8 +5,6 @@ description: |
 when_to_use: debug, fix bug, fixbug, investigate error, troubleshoot, why is this broken, not working, failing test, unexpected behavior, runtime error, stack trace, crash, regression, root cause, bug fix
 effort: high
 argument-hint: "Error message, failing test name, or description of broken behavior"
-context: fork
-agent: oh-my-claudecode:debugger
 ---
 
 # DebugFix - Systematic Debug & Fix Orchestrator
@@ -14,32 +12,33 @@ agent: oh-my-claudecode:debugger
 ## Environment
 - git: !`git --version 2>/dev/null || echo "NOT INSTALLED"`
 
-Orchestrate four specialized skills in sequence to maximize debugging effectiveness. Each phase builds on the previous, ensuring root cause is found before any code changes, and all changes are reviewed before completion.
+Orchestrate a few skills in sequence to maximize debugging effectiveness. Each phase builds on the previous, ensuring root cause is found before any code changes, and all changes are reviewed before completion.
 
 ## Orchestration Flow — Skill Graph
 
 ```
 Phase 1: Understand Context
-    /discover (AIO) + /deep-dive (OMC)
+    /aio-discover (+ /aio-map for cross-module bugs)
          |
 Phase 2: Investigate Root Cause
-    /superpowers:systematic-debugging + /oh-my-claudecode:trace
+    /superpowers:systematic-debugging
          |
 Phase 3: Implement Fix
     /superpowers:test-driven-development (TDD)
          |
 Phase 4: Verify & Review
-    /superpowers:verification-before-completion → /aio-review-deep
+    /superpowers:verification-before-completion → /aio-code-review
 ```
 
 ## Phase 1: Understand Context
 
 Before debugging, understand the surrounding codebase using discovery skills:
 
-1. Invoke `/discover` with the bug description — finds relevant files via GitNexus
-2. For complex bugs spanning multiple modules, also invoke `/oh-my-claudecode:deep-dive` for deeper analysis
-3. Identify: affected files, data flow, dependencies, recent changes to the area
-4. Map the execution path from input to where the bug manifests
+1. Treat the report as a symptom, not a diagnosis. The reporter's steps, environment and suspected cause are hypotheses to check; reproduce the bug yourself from first principles before relying on any of them
+2. Invoke `/aio-discover` with the bug description — finds relevant files via GitNexus
+3. For bugs spanning multiple modules, also invoke `/aio-map` for the dependency graph and blast radius
+4. Identify: affected files, data flow, dependencies, recent changes to the area
+5. Map the execution path from input to where the bug manifests
 
 **Exit criteria**: Clear understanding of the code area, its patterns, and its dependencies.
 
@@ -54,8 +53,6 @@ With codebase context established, apply systematic debugging rigor:
    - **Pattern Analysis**: Find working examples, compare against references, identify differences
    - **Hypothesis and Testing**: Form specific hypothesis, test minimally (one variable at a time)
    - **Implementation Planning**: Plan the single fix addressing root cause
-
-4. For complex causal chains, additionally invoke `/oh-my-claudecode:trace` — evidence-driven causal analysis with hypothesis ranking and disconfirmation
 
 **Critical constraints**:
 - Never guess. Gather evidence first
@@ -76,7 +73,7 @@ Track each fix attempt explicitly (attempt 1, attempt 2, attempt 3). After **3 f
    - Should this component be restructured rather than patched?
 5. **Present options to the user**:
    - Option A: Redesign the affected component (describe the approach)
-   - Option B: Work around with explicit trade-offs (describe them)
+   - Option B: Leave the bug documented for now: its trigger, user impact and the evidence gathered
    - Option C: Escalate to a human domain expert
 6. **Do NOT attempt a 4th fix** without user approval of a fundamentally different approach
 
@@ -99,6 +96,7 @@ With root cause confirmed and fix identified:
 - Fix only the root cause. Do not refactor surrounding code
 - Do not add "while I'm here" improvements
 - Keep the diff minimal and focused
+- If the fix makes the symptom go away but you cannot explain the mechanism, revert it and return to Phase 2. A fix you cannot explain is a new unknown, not a root cause
 
 ## Phase 4: Verify & Review
 
@@ -107,9 +105,7 @@ After implementation, verify with evidence then review:
 1. Invoke `/superpowers:verification-before-completion` — NO COMPLETION CLAIMS WITHOUT FRESH VERIFICATION EVIDENCE
    - Run tests, type-check, build — capture actual output
    - No hedging language ("should work", "probably fixed")
-2. Then invoke `/aio-review-deep` to launch parallel review agents
-   - Security, quality, architecture checks via OMC agents
-   - Critic meta-review with confidence scoring
+2. Then review the diff with `/aio-code-review` (single pass). Use `/aio-review-deep` only when the user asks for a fleet review
 3. If reviewers find critical issues, loop back to Phase 3
 4. If reviewers find minor issues, fix them inline
 
@@ -132,7 +128,7 @@ Not every bug needs all four phases at full depth:
 |---|---|
 | Typo / obvious one-liner | Phase 2 (quick) + Phase 3 |
 | Logic error in single file | Phase 2 + Phase 3 + Phase 4 |
-| Cross-file / architectural | All four phases, full depth |
+| Cross-file / architectural | All four phases, full depth (`/aio-map` in Phase 1) |
 | Intermittent / race condition | All four phases, extra Phase 2 depth |
 
 Even for simple bugs, always investigate before fixing (Phase 2 minimum).

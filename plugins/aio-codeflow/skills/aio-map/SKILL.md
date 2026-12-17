@@ -6,7 +6,7 @@ when_to_use: map dependencies, show structure, who calls this, blast radius, tra
 effort: medium
 argument-hint: "File, function, or module to map dependencies for"
 context: fork
-agent: oh-my-claudecode:explore
+agent: Explore
 ---
 
 # Map — Structural Analysis

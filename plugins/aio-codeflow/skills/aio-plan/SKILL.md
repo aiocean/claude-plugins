@@ -5,8 +5,6 @@ description: |
 when_to_use: plan implementation, how should I implement, approach, strategy, plan feature, plan refactor, implementation plan, design approach, task breakdown, execution plan, feature planning
 effort: high
 argument-hint: "Feature or refactor to plan implementation for"
-context: fork
-agent: oh-my-claudecode:planner
 ---
 
 # Plan — Implementation Planning
@@ -18,7 +16,7 @@ Synthesize discovery and mapping results into a concrete, actionable implementat
 
 ## Prerequisites
 
-- Run `/discover` and `/map` first (or have equivalent understanding)
+- Run `/aio-discover` and `/aio-map` first (or have equivalent understanding)
 - GitNexus indexed (`npx gitnexus analyze`) for convention/duplication checks
 
 ## Workflow
@@ -62,7 +60,13 @@ For the most critical change, check impact:
 impact(file)
 ```
 
+### Step 3b: Check the data model
+
+If the state the feature touches is a struct of optional fields or flags that allow combinations that can never happen, plan the model change first, as T1 (an enum or tagged union with one variant per real state). Agents and humans then build the rest on a model that cannot represent a bad state; on a loose model they produce code that works but spreads state checks everywhere.
+
 ### Step 4: Write the plan
+
+Split the work into tasks numbered T1..Tn. **Each task is one commit a person can review in one sitting** (aio-code-review's small-CL sizes: around 100 lines is fine, around 1000 is too many). A task too large to review splits by stacking, by layer or by feature. Several tasks may share a branch; each commit still stands alone. The numbers let a reviewer accept, reject or reorder a task by ID.
 
 ```
 ## Plan: [Feature/Fix Name]
@@ -71,19 +75,20 @@ impact(file)
 [One sentence: what and why]
 
 ### Discovery Summary
-[Key findings from /discover]
+[Key findings from /aio-discover]
 
 ### Approach
 [High-level strategy: which layer handles what]
 
 ### Changes
 
-#### 1. `file path` — [what changes]
+#### T1. `file path` — [what changes]
 - [ ] Add/modify function `X` to do Y
 - [ ] Update type `Z`
 - Reason: [why this file]
+- Review: [what the reviewer checks, and the command that verifies it]
 
-#### 2. `file path` — [what changes]
+#### T2. `file path` — [what changes]
 - [ ] ...
 
 ### Risks
@@ -103,7 +108,7 @@ Run `/aio-snapshot` before starting implementation.
 
 ### Step 6: Execution handoff
 
-After the plan is approved, choose an execution strategy:
+Show the plan to the user and wait for approval. Then hand the approved T1..Tn plan straight to an execution strategy; it is already the detailed plan, so do not re-plan it:
 
 | Strategy | When | Skill to invoke |
 |----------|------|----------------|
@@ -113,10 +118,9 @@ After the plan is approved, choose an execution strategy:
 
 For both automated strategies, the plan transitions through:
 ```
-/plan → /superpowers:writing-plans (detailed plan)
-      → /superpowers:subagent-driven-development (execute)
-      → /superpowers:verification-before-completion (verify)
-      → /superpowers:finishing-a-development-branch (wrap up)
+/aio-plan → /superpowers:subagent-driven-development or /superpowers:executing-plans (execute)
+          → /superpowers:verification-before-completion (verify)
+          → /superpowers:finishing-a-development-branch (wrap up)
 ```
 
 ### Re-anchoring Protocol

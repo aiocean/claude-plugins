@@ -5,8 +5,6 @@ description: |
 when_to_use: discover, find code, how does X work, where is, what handles, understand codebase, explore code, search codebase, locate, find implementation, code discovery
 effort: medium
 argument-hint: "Feature, component, or concept to discover in the codebase"
-context: fork
-agent: oh-my-claudecode:explore
 ---
 
 # Discover — Find Relevant Code

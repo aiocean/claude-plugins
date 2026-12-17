@@ -1,7 +1,7 @@
 {
   "name": "aio-code-review",
   "description": "Single-pass code review with an LGTM verdict against The Standard (\"improves code health, not perfection\"), built on Google's engineering code-review playbook: 8-dimension reviewer checklist, severity-labeled comments, handling pushback, and CL-author guidance. Runs the repo's own checks read-only and verifies each finding against the real code. Opt-in multi-agent workflow (project profile, mechanical + semantic tracks, adversarial verification) when asked. Source: github.com/google/eng-practices (CC-BY 3.0).",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "author": {
     "name": "aiocean"
   },

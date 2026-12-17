@@ -163,9 +163,16 @@ complexity introduced by the first pass. Keep a single owner for each decision.
 Extract shared machinery when real callers need the same rule. Recheck the
 original path and the relevant edge cases after each material change.
 
-**Stop here** when behavior, reliability, maintainability and actual constraints
-are satisfied. If a correctness check fails, return to the broken step. Do not
-delay delivery for hypothetical scale or a prettier architecture.
+Then use the feature the way its user will, start to finish, outside the tests.
+Note the friction no check catches: an extra step, a setting that is hard to
+find or set, a dialog that interrupts, an error that does not say what to do
+next. How the journey feels is part of the requirement. Each friction point
+becomes a Right item with the user action that shows it fixed, or a stated
+reason to leave it.
+
+**Stop here** when behavior, reliability, maintainability, the journey as the
+user experiences it and actual constraints are satisfied. If a correctness
+check fails, return to the broken step. Do not delay delivery for hypothetical scale or a prettier architecture.
 
 ### 3. Make it fast later — require a reason to enter
 

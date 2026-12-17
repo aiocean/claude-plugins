@@ -128,10 +128,10 @@ If Phase 2 reveals multiple bugs:
 
 ## Skill Invocation Patterns
 
-### Invoking feature-dev for context (Phase 1)
+### Invoking aio-discover for context (Phase 1)
 
-Use feature-dev's exploration capabilities without entering its full workflow:
-- Launch code-explorer agents to understand the affected area
+Use `/aio-discover` (and `/aio-map` for cross-module bugs) to understand the affected area:
+- Find the files on the execution path
 - Map file relationships and data flow
 - Identify patterns and conventions in the codebase
 - Do NOT proceed to architecture design or implementation phases
@@ -146,8 +146,8 @@ Follow the systematic-debugging skill exactly as written:
 
 ### Invoking review (Phase 4)
 
-Use the review skill to launch parallel code-reviewer agents:
-- Reviewers check for bugs, security, quality, conventions
+Use `/aio-code-review` for a single-pass review of the fix (`/aio-review-deep` only when the user asks for a fleet review):
+- The review checks for bugs, security, quality, conventions
 - Critical findings require fixes before completion
 - Minor findings can be noted but don't block completion
 

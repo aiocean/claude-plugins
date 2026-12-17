@@ -51,6 +51,26 @@ Full principles and rationale: `references/01-overview.md`.
 3. **Verify each finding against the real code** before reporting it — open the file, confirm the line and the behavior. Drop anything you cannot confirm; a false positive erodes trust more than a missed nit.
 4. **Report** in the eng-practices vocabulary — LGTM verdict against The Standard (approve | approve-with-comments | request-changes), blocking items vs `Nit:` / `Optional:` / `FYI:`, what's good, each comment about the code with a concrete fix.
 
+### Agent-written diffs: set depth by how the code is verified
+
+An agent writes code faster than anyone can read it, so decide where your attention goes before reading. Ask what checks this change besides you:
+
+| The change | Depth |
+|---|---|
+| Matches a reviewed reference (a port, bindings, a protocol other implementations already pass) and a check compares its behavior against that reference | Read the parity check and the tests; sample the code. A bug found here usually lives in the reference: fix it there and re-run. |
+| Clear spec, and tests, fuzzing or types catch the failure modes that matter | Main parts and tests in full; skim the rest. |
+| Foundational code others build on, security or data handling, or no independent check | Every line. |
+
+State the depth you chose and why in the report. A change with no independent check always gets every line.
+
+Agents leave these defects even in code that passes its checks; look for each one:
+
+- **Duplicated work** — the same computation or lookup done twice, or an existing helper re-implemented.
+- **Special-cased fix** — the reported input is handled while the general cause stays.
+- **One platform** — tested where the agent ran only; another OS, architecture, locale or timezone untouched.
+- **User friction** — a new setting to configure, an extra setup step, a prompt that interrupts.
+- **Churn** — moves and renames with no named reason, which grow the diff and hide the real change.
+
 ### 3. Opt-in: the multi-agent workflow
 
 Run it only when the user asks for it (or names a tier) **and** the Workflow tool is available in this session. It costs many agents: at `standard`, 3 profile agents + one per detected tool + 6 lenses × up to 2 rounds + one verify agent per finding + 1 synthesis agent. State that estimate and confirm before launching.
@@ -88,7 +108,7 @@ These eight dimensions are your checklist in a single-pass review. The opt-in wo
 7. **Style** — the style guide is the absolute authority. Personal preferences → prefix `Nit:`. Style-only changes belong in a separate CL.
 8. **Documentation** — READMEs and generated reference docs updated when behavior changes.
 
-Plus three discipline points: read **every line** assigned to you (with documented exceptions for multi-reviewer CLs); look at the broader **context** of the system; call out **good things**, not only defects — reinforcement teaches as much as critique.
+Plus three discipline points: read **every line** assigned to you (with documented exceptions for multi-reviewer CLs, and the depth table above for agent-written diffs); look at the broader **context** of the system; call out **good things**, not only defects — reinforcement teaches as much as critique.
 
 Deep dive: `references/reviewer-02-what-to-look-for.md`.
 

@@ -143,7 +143,7 @@
       "name": "aio-codeflow",
       "source": "./plugins/aio-codeflow",
       "description": "Understand, plan, debug, and review code as one coordinated workflow — codebase discovery, dependency mapping, implementation planning, root-cause debugging, and pre-merge review.",
-      "version": "3.0.1",
+      "version": "3.1.0",
       "author": {
         "name": "aiocean"
       }
@@ -215,7 +215,7 @@
       "name": "aio-make-it-work",
       "source": "./plugins/aio-make-it-work",
       "description": "Assess product behavior and architecture together. Rank gaps, plan each feature, and decide what to do now, next, or only after measurement.",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "author": {
         "name": "aiocean"
       }
@@ -224,7 +224,7 @@
       "name": "aio-code-review",
       "source": "./plugins/aio-code-review",
       "description": "Runs an adaptive, project-aware code-review workflow and carries Google's engineering code-review playbook it applies. The workflow profiles the project, detects its real lint/type-check/test tooling and house conventions, reviews on two tracks (mechanical + semantic 8-dimension rubric), adversarially verifies each finding, and emits an LGTM verdict against The Standard (\"improves code health, not perfection\"). Also coaches the reviewer and CL-author roles. Source: github.com/google/eng-practices (CC-BY 3.0).",
-      "version": "1.2.0",
+      "version": "1.3.0",
       "author": {
         "name": "aiocean"
       }
