@@ -57,4 +57,8 @@ jobs:
           # wrangler-action ignores the job-level working-directory default,
           # so workingDirectory must be explicit here.
           workingDirectory: docs
+          # docs/package.json overrides zod to ^4.6.6, and the action installs
+          # wrangler into docs/, so wrangler must bundle a miniflare built on
+          # zod 4 (wrangler 3.x crashes on z.ostring).
+          wranglerVersion: "4.175.0"
           command: pages deploy .output/public --project-name=claude-plugins --branch=main --commit-dirty=true
